@@ -227,6 +227,16 @@ const result = await queryClient.fetchQuery({
 
 > Use this key pattern for plain-data requests. Use JSON-safe field values, including finite numbers and arrays without undefined elements. Files, binary bodies, and streams are outside its scope. Prepared headers appear in the key. For authenticated requests, supply credentials through the configured fetch function and include a stable account scope in the key when results depend on the account.
 
+## Decode a response from manual Fetch
+
+Pass an unread, unlocked `Response` to `decodeResponse` to apply the same ordered response matching and result typing as the fetcher.
+
+```ts
+const result = await decodeResponse({ endpoint: contract, response, decoders: codecs.decoders });
+```
+
+The decoder takes ownership of the supplied body and discards any unread data on success or failure. Pass `response.clone()` if you need to read the original afterward. You can omit `decoders` when all declared responses are bodyless.
+
 # Advenced usage
 
 To take full control of the flow. You can use lower level apis. See [Endpoint with manual fetch](./playground/endpoint-with-manual-fetch.ts), [Standalone shapes](./playground/standalone-shapes.ts), [Multiple request shapes](./playground/multiple-request-shapes.ts).

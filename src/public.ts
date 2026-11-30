@@ -12,7 +12,7 @@ export {
   type PathInput,
   type RequestInput,
 } from "./transport/call-input";
-export { UnknownResponseError, type RuntimeResult } from "./transport/fetcher";
+export { decodeResponse, UnknownResponseError, type RuntimeResult } from "./transport/decode-response";
 export {
   prepareRequest,
   type PreparedRequest,
