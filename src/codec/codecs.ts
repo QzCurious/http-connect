@@ -95,7 +95,11 @@ type CodecField<Name extends string, Value> = keyof Value extends never
     ? { [K in Name]?: Value }
     : { [K in Name]: Value };
 
-/** Endpoint-specific overrides, with registrations missing from defaults required. */
+type RequiredEncoders<Endpoint extends EndpointContract, Defaults extends Codecs = {}> = CodecField<
+  "encoders",
+  CodecOverrides<EndpointEncoders<Endpoint>, Defaults["encoders"]>
+>;
+
 export type RequiredDecoders<
   Endpoint extends EndpointContract,
   Defaults extends Codecs = {},
@@ -104,8 +108,8 @@ export type RequiredDecoders<
   CodecOverrides<ResponseDecoders<Endpoint["response"]>, Defaults["decoders"]>
 >;
 
+/** Endpoint-specific overrides, with registrations missing from defaults required. */
 export type RequiredCodecs<
   Endpoint extends EndpointContract,
   Defaults extends Codecs = {},
-> = CodecField<"encoders", CodecOverrides<EndpointEncoders<Endpoint>, Defaults["encoders"]>> &
-  RequiredDecoders<Endpoint, Defaults>;
+> = RequiredEncoders<Endpoint, Defaults> & RequiredDecoders<Endpoint, Defaults>;
