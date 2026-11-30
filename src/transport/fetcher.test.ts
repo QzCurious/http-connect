@@ -246,7 +246,7 @@ it("releases both branches when the first decoder returns without reading", asyn
     }),
     {
       baseUrl,
-      codecs: { decoders: { ...codecs.decoders, text: () => "ok" } },
+      codecs: { encoders: {}, decoders: { ...codecs.decoders, text: () => "ok" } },
       fetch: async () => observed,
     },
   );

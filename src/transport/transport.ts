@@ -1,4 +1,4 @@
-import type { Codecs, RequiredCodecs } from "../codec/codecs";
+import type { Codecs, RequiredCodecs, ResolvedCodecs } from "../codec/codecs";
 import type { EndpointContract } from "../contract/endpoint";
 import { shallowMergeDefined, type Invalid } from "../internal";
 import { createFetcher } from "./fetcher";
@@ -41,7 +41,7 @@ export function createTransport<const Config extends TransportConfig>(config: Co
         codecs: {
           encoders: shallowMergeDefined(config.codecs?.encoders, overrides?.codecs?.encoders),
           decoders: shallowMergeDefined(config.codecs?.decoders, overrides?.codecs?.decoders),
-        } as RequiredCodecs<Endpoint>,
+        } as ResolvedCodecs<Endpoint>,
       });
     },
   };

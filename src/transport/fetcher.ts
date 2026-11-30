@@ -1,5 +1,5 @@
 import type { EndpointContract } from "../contract/endpoint";
-import type { RequiredCodecs } from "../codec/codecs";
+import type { ResolvedCodecs } from "../codec/codecs";
 import type { CallInput } from "./call-input";
 import { prepareRequest, type PreparedRequest, type PreparedRequestFor } from "./prepare-request";
 import type { TransportConfig } from "./transport";
@@ -27,9 +27,11 @@ export function createFetcher<const Endpoint extends EndpointContract>(
     baseUrl,
     fetch,
     codecs,
-  }: Required<TransportConfig> & { codecs: NoInfer<RequiredCodecs<Endpoint>> },
+  }: Required<Pick<TransportConfig, "baseUrl" | "fetch">> & {
+    codecs: NoInfer<ResolvedCodecs<Endpoint>>;
+  },
 ): Fetcher<Endpoint> {
-  const { encoders = {} } = codecs;
+  const { encoders } = codecs;
   const urlPrefix = baseUrl.replace(/\/+$/, "");
   const shape = endpoint.request;
   const hasCallInput =
@@ -73,7 +75,7 @@ export function createFetcher<const Endpoint extends EndpointContract>(
 
     const response = await fetch(new Request(url, init));
 
-    return decodeResponse({ ...codecs, endpoint, response });
+    return decodeResponse({ endpoint, response, decoders: codecs.decoders });
   }
 
   return Object.assign(fetcher, { prepare, execute }) as Fetcher<Endpoint>;

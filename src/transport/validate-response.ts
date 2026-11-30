@@ -4,18 +4,25 @@ import type { EndpointContract } from "../contract/endpoint";
 import type { ResponseShape } from "../contract/response";
 import type { StandardSchemaV1 } from "@standard-schema/spec";
 
+type DecoderOptions<E extends EndpointContract> = Pick<Codecs, "decoders"> &
+  (
+    | { decoders: RequiredDecoders<E> }
+    | (keyof RequiredDecoders<E> extends never ? { decoders?: undefined } : never)
+  );
+
 /** Takes ownership of an unread response and discards its body after matching. */
 export async function decodeResponse<const Endpoint extends EndpointContract>({
   endpoint,
   response,
-  decoders = {},
-}: { endpoint: Endpoint; response: Response } & Pick<Codecs, "decoders"> &
-  NoInfer<RequiredDecoders<Endpoint>>): Promise<RuntimeResult<Endpoint>> {
+  decoders,
+}: { endpoint: Endpoint; response: Response } & NoInfer<DecoderOptions<Endpoint>>): Promise<
+  RuntimeResult<Endpoint>
+> {
   const responseShapes = "status" in endpoint.response ? [endpoint.response] : endpoint.response;
 
   try {
     for (const shape of responseShapes) {
-      const result = await validateResponse({ shape, response, decoders });
+      const result = await validateResponse({ shape, response, decoders: decoders ?? {} });
       if (result !== undefined) return result as RuntimeResult<Endpoint>;
     }
 

@@ -31,10 +31,13 @@ test("requires the decoders for every declared response alternative", () => {
   const config = { baseUrl: "https://example.com", fetch: vi.fn<() => Promise<Response>>() };
   createFetcher(contract, {
     ...config,
-    codecs: { decoders: { json: codecs.decoders.json, text: codecs.decoders.text } },
+    codecs: { encoders: {}, decoders: { json: codecs.decoders.json, text: codecs.decoders.text } },
   });
-  // @ts-expect-error - the 400 response also requires a text decoder.
-  createFetcher(contract, { ...config, codecs: { decoders: { json: codecs.decoders.json } } });
+  createFetcher(contract, {
+    ...config,
+    // @ts-expect-error - the 400 response also requires a text decoder.
+    codecs: { encoders: {}, decoders: { json: codecs.decoders.json } },
+  });
 });
 
 test("infers codec requirements across possible endpoints", () => {

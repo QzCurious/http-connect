@@ -40,6 +40,8 @@ test("defined fields follow schema output and exact status", () => {
   expectTypeOf(
     decodeResponse({ endpoint: contract, response, decoders: { json: codecs.decoders.json } }),
   ).toEqualTypeOf<Promise<Defined>>();
+  // @ts-expect-error A response with a body requires the decoder map.
+  decodeResponse({ endpoint: contract, response });
   // @ts-expect-error This contract requires a JSON decoder.
   decodeResponse({ endpoint: contract, response, decoders: {} });
   expectTypeOf<Extract<Defined, { status: 200 }>>().toEqualTypeOf<{
