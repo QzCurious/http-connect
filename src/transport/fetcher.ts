@@ -1,13 +1,23 @@
+import type { Codecs, Encoders } from "../codec/codecs";
 import type { EndpointContract } from "../contract/endpoint";
-import type { ResolvedCodecs } from "../codec/codecs";
+import type { KeysOfUnion, RequiredProperty } from "../internal";
 import type { CallInput } from "./call-input";
 import { prepareRequest, type PreparedRequest, type PreparedRequestFor } from "./prepare-request";
 import type { TransportConfig } from "./transport";
-import { decodeResponse, type RuntimeResult } from "./validate-response";
+import { decodeResponse, type RequiredDecoders, type RuntimeResult } from "./validate-response";
 
 export type FetchOptions = Omit<RequestInit, "method" | "headers" | "body" | "duplex">;
 
-type KeysOfUnion<T> = T extends unknown ? keyof T : never;
+export type RequiredEncoders<E extends EndpointContract> = Pick<
+  Encoders,
+  | RequiredProperty<E["request"], "encodeAs">
+  | (E["request"] extends EndpointContract["request"] & { query?: undefined } ? never : "query")
+>;
+
+export type RequiredCodecs<E extends EndpointContract> = {
+  encoders: RequiredEncoders<E>;
+  decoders: RequiredDecoders<E>;
+};
 
 type InputArgs<Endpoint extends EndpointContract> =
   KeysOfUnion<CallInput<Endpoint>> extends never ? [] : [input: CallInput<Endpoint>];
@@ -26,12 +36,11 @@ export function createFetcher<const Endpoint extends EndpointContract>(
   {
     baseUrl,
     fetch,
-    codecs,
+    codecs: { encoders, decoders },
   }: Required<Pick<TransportConfig, "baseUrl" | "fetch">> & {
-    codecs: NoInfer<ResolvedCodecs<Endpoint>>;
+    codecs: NoInfer<Codecs & RequiredCodecs<Endpoint>>;
   },
 ): Fetcher<Endpoint> {
-  const { encoders } = codecs;
   const urlPrefix = baseUrl.replace(/\/+$/, "");
   const shape = endpoint.request;
   const hasCallInput =
@@ -75,7 +84,7 @@ export function createFetcher<const Endpoint extends EndpointContract>(
 
     const response = await fetch(new Request(url, init));
 
-    return decodeResponse({ endpoint, response, decoders: codecs.decoders });
+    return decodeResponse({ endpoint, response, decoders });
   }
 
   return Object.assign(fetcher, { prepare, execute }) as Fetcher<Endpoint>;

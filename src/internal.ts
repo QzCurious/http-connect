@@ -23,6 +23,13 @@ export type Prettify<T, Result = { [K in keyof T]: T[K] } & {}> = [T] extends [o
   ? Result
   : Result & ({} | null | undefined);
 
+export type KeysOfUnion<T> = T extends unknown ? keyof T : never;
+
+export type ElementOrSelf<T> = T extends readonly (infer Item)[] ? Item : T;
+
+export type RequiredProperty<T, P extends PropertyKey> =
+  T extends Record<P, infer Key extends PropertyKey> ? Key : never;
+
 // Collect extra keys from every union member before building the constraint.
 type ExtraPropertyKeys<Actual, AllowedKeys extends PropertyKey> = Actual extends unknown
   ? Exclude<keyof Actual, AllowedKeys>
