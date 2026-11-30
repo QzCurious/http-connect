@@ -5,6 +5,7 @@ import type {
   ExpectedObjectSchema,
   Invalid,
   IsUnion,
+  KeysOfUnion,
   NoExtraPropertiesConstraint,
   Prettify,
   StandardObjectSchema,
@@ -79,8 +80,6 @@ type ExpectedRequestHeaderSchema<
       ? unknown
       : Invalid<"Error: form-data generates its own Content-Type header.">
     : unknown);
-
-type KeysOfUnion<T> = T extends unknown ? keyof T : never;
 
 type BodyRequestConstraint<T extends RequestShape> = T extends {
   encodeAs: RequestEncoderKey;

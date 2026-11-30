@@ -1,14 +1,8 @@
-import type { Codecs, RequiredDecoders } from "../codec/codecs";
-import type { Prettify, StandardObjectSchema } from "../internal";
+import type { Codecs, Decoders } from "../codec/codecs";
+import type { ElementOrSelf, Prettify, RequiredProperty, StandardObjectSchema } from "../internal";
 import type { EndpointContract } from "../contract/endpoint";
 import type { ResponseShape } from "../contract/response";
 import type { StandardSchemaV1 } from "@standard-schema/spec";
-
-type DecoderOptions<E extends EndpointContract> = Pick<Codecs, "decoders"> &
-  (
-    | { decoders: RequiredDecoders<E> }
-    | (keyof RequiredDecoders<E> extends never ? { decoders?: undefined } : never)
-  );
 
 /** Takes ownership of an unread response and discards its body after matching. */
 export async function decodeResponse<const Endpoint extends EndpointContract>({
@@ -46,7 +40,7 @@ export class UnknownResponseError extends Error {
 
 type ResponseResult<
   Declaration extends EndpointContract["response"],
-  Shape = Declaration extends readonly (infer Item)[] ? Item : Declaration,
+  Shape = ElementOrSelf<Declaration>,
 > = Shape extends { status: number }
   ? Prettify<
       { status: Shape["status"] } & (Shape extends { headers: StandardObjectSchema }
@@ -58,45 +52,16 @@ type ResponseResult<
     >
   : never;
 
-function createCaseInsensitiveHeaders(headers: Headers): Record<string, string> {
-  return new Proxy<Record<string, string>>({} as Record<string, string>, {
-    get(_, property) {
-      if (typeof property !== "string") {
-        return undefined;
-      }
+export type RequiredDecoders<E extends EndpointContract> = Pick<
+  Decoders,
+  RequiredProperty<ElementOrSelf<E["response"]>, "decodeAs">
+>;
 
-      return headers.get(property) ?? undefined;
-    },
-    has(_, property) {
-      return typeof property === "string" && headers.has(property);
-    },
-    ownKeys() {
-      return [...headers.keys()];
-    },
-    getOwnPropertyDescriptor(_, property) {
-      if (typeof property !== "string") {
-        return undefined;
-      }
-
-      const value = headers.get(property);
-      if (value === null) {
-        return undefined;
-      }
-
-      return {
-        configurable: true,
-        enumerable: true,
-        value,
-      };
-    },
-  });
-}
-
-function discardResponseBody(response: Response) {
-  if (response.body && !response.body.locked) {
-    void response.body.cancel().catch(() => {});
-  }
-}
+type DecoderOptions<E extends EndpointContract> = Pick<Codecs, "decoders"> &
+  (
+    | { decoders: RequiredDecoders<E> }
+    | (keyof RequiredDecoders<E> extends never ? { decoders?: undefined } : never)
+  );
 
 export async function validateResponse({
   shape,
@@ -154,4 +119,44 @@ export async function validateResponse({
     ...(validatedHeaders !== undefined ? { headers: validatedHeaders } : {}),
     ...(shape.body !== undefined ? { body: validatedBody } : {}),
   };
+}
+
+function createCaseInsensitiveHeaders(headers: Headers): Record<string, string> {
+  return new Proxy<Record<string, string>>({} as Record<string, string>, {
+    get(_, property) {
+      if (typeof property !== "string") {
+        return undefined;
+      }
+
+      return headers.get(property) ?? undefined;
+    },
+    has(_, property) {
+      return typeof property === "string" && headers.has(property);
+    },
+    ownKeys() {
+      return [...headers.keys()];
+    },
+    getOwnPropertyDescriptor(_, property) {
+      if (typeof property !== "string") {
+        return undefined;
+      }
+
+      const value = headers.get(property);
+      if (value === null) {
+        return undefined;
+      }
+
+      return {
+        configurable: true,
+        enumerable: true,
+        value,
+      };
+    },
+  });
+}
+
+function discardResponseBody(response: Response) {
+  if (response.body && !response.body.locked) {
+    void response.body.cancel().catch(() => {});
+  }
 }

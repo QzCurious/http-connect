@@ -1,11 +1,10 @@
-import { codecs } from "../public";
-import type { RequiredCodecs } from "../codec/codecs";
-import { path } from "../contract/path";
 import { expectTypeOf, test, vi } from "vitest";
 import { z } from "zod";
 import { endpoint, type EndpointContract } from "../contract/endpoint";
+import { path } from "../contract/path";
 import { type HttpStatusCode } from "../contract/response";
-import { createFetcher, type FetchOptions, type Fetcher } from "./fetcher";
+import { codecs } from "../public";
+import { createFetcher, type FetchOptions, type Fetcher, type RequiredCodecs } from "./fetcher";
 import type { PreparedRequestFor } from "./prepare-request";
 import { createTransport } from "./transport";
 

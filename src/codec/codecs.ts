@@ -1,5 +1,4 @@
 import type { JsonValue } from "../internal";
-import type { EndpointContract } from "../contract/endpoint";
 import { toFormData, type FormDataObject } from "./form-data";
 import { toURLSearchParams, type URLSearchParamsObject } from "./search-params";
 
@@ -32,12 +31,12 @@ export type ResponseDecoderOutputMap = {
 
 type MaybePromise<T> = T | Promise<T>;
 
-type Encoders = { query: (query: URLSearchParamsObject) => URLSearchParams } & {
+export type Encoders = { query: (query: URLSearchParamsObject) => URLSearchParams } & {
   [K in keyof RequestEncoderInputMap]: (
     value: RequestEncoderInputMap[K],
   ) => MaybePromise<RequestEncoderOutputMap[K]>;
 };
-type Decoders = {
+export type Decoders = {
   [K in keyof ResponseDecoderOutputMap]: (
     response: Response,
   ) => MaybePromise<ResponseDecoderOutputMap[K]>;
@@ -67,43 +66,3 @@ export const codecs = {
     formData: (response) => response.formData(),
   },
 } satisfies { encoders: Encoders; decoders: Decoders };
-
-type ElementOrSelf<T> = T extends readonly (infer Item)[] ? Item : T;
-type RequiredProperty<T, P extends PropertyKey> =
-  T extends Record<P, infer Key extends PropertyKey> ? Key : never;
-
-type RequiredEncoders<E extends EndpointContract> = Pick<
-  Encoders,
-  | RequiredProperty<E["request"], "encodeAs">
-  | (E["request"] extends EndpointContract["request"] & { query?: undefined } ? never : "query")
->;
-
-export type RequiredDecoders<E extends EndpointContract> = Pick<
-  Decoders,
-  RequiredProperty<ElementOrSelf<E["response"]>, "decodeAs">
->;
-
-// A registration covers a key only if every possible registration provides it.
-type CodecOverrides<Needed, Available> = Partial<Needed> & {
-  [K in keyof Needed as [Available] extends [Pick<Needed, K>] ? never : K]: Needed[K];
-};
-
-// Omit empty groups and require a group only when it has required members.
-type CodecField<Name extends string, Value> = keyof Value extends never
-  ? {}
-  : {} extends Value
-    ? { [K in Name]?: Value }
-    : { [K in Name]: Value };
-
-/** Registrations available to the fetcher after transport defaults and overrides are merged. */
-export type ResolvedCodecs<E extends EndpointContract> = {
-  encoders: Partial<Encoders> & RequiredEncoders<E>;
-  decoders: Partial<Decoders> & RequiredDecoders<E>;
-};
-
-/** Endpoint-specific overrides, with registrations missing from defaults required. */
-export type RequiredCodecs<E extends EndpointContract, Defaults extends Codecs = {}> = CodecField<
-  "encoders",
-  CodecOverrides<RequiredEncoders<E>, Defaults["encoders"]>
-> &
-  CodecField<"decoders", CodecOverrides<RequiredDecoders<E>, Defaults["decoders"]>>;
