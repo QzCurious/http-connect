@@ -1,7 +1,7 @@
 import { expectTypeOf, test } from "vitest";
 import { z } from "zod";
 import { codecs, decodeResponse, path, endpoint } from "../public";
-import type { RuntimeResult } from "./decode-response";
+import type { RuntimeResult } from "./validate-response";
 
 test("defined fields follow schema output and exact status", () => {
   const contract = endpoint({

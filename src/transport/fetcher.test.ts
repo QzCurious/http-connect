@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { endpoint } from "../contract/endpoint";
 import { createFetcher } from "./fetcher";
-import { UnknownResponseError } from "./decode-response";
+import { UnknownResponseError } from "./validate-response";
 
 const baseUrl = "https://example.com";
 

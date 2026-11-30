@@ -3,7 +3,7 @@ import type { RequiredCodecs } from "../codec/codecs";
 import type { CallInput } from "./call-input";
 import { prepareRequest, type PreparedRequest, type PreparedRequestFor } from "./prepare-request";
 import type { TransportConfig } from "./transport";
-import { decodeResponse, type RuntimeResult } from "./decode-response";
+import { decodeResponse, type RuntimeResult } from "./validate-response";
 
 export type FetchOptions = Omit<RequestInit, "method" | "headers" | "body" | "duplex">;
 
