@@ -1,7 +1,7 @@
 import { expectTypeOf, test } from "vitest";
 import { z } from "zod";
-import { path, endpoint } from "../public";
-import type { RuntimeResult } from "./fetcher";
+import { codecs, decodeResponse, path, endpoint } from "../public";
+import type { RuntimeResult } from "./validate-response";
 
 test("defined fields follow schema output and exact status", () => {
   const contract = endpoint({
@@ -36,6 +36,14 @@ test("defined fields follow schema output and exact status", () => {
     ],
   });
   type Defined = RuntimeResult<typeof contract>;
+  const response = new Response();
+  expectTypeOf(
+    decodeResponse({ endpoint: contract, response, decoders: { json: codecs.decoders.json } }),
+  ).toEqualTypeOf<Promise<Defined>>();
+  // @ts-expect-error A response with a body requires the decoder map.
+  decodeResponse({ endpoint: contract, response });
+  // @ts-expect-error This contract requires a JSON decoder.
+  decodeResponse({ endpoint: contract, response, decoders: {} });
   expectTypeOf<Extract<Defined, { status: 200 }>>().toEqualTypeOf<{
     status: 200;
     body: { id: string };

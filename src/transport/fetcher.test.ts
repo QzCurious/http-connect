@@ -4,7 +4,8 @@ import { path } from "../contract/path";
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { endpoint } from "../contract/endpoint";
-import { createFetcher, UnknownResponseError } from "./fetcher";
+import { createFetcher } from "./fetcher";
+import { UnknownResponseError } from "./validate-response";
 
 const baseUrl = "https://example.com";
 
@@ -245,7 +246,7 @@ it("releases both branches when the first decoder returns without reading", asyn
     }),
     {
       baseUrl,
-      codecs: { decoders: { ...codecs.decoders, text: () => "ok" } },
+      codecs: { encoders: {}, decoders: { ...codecs.decoders, text: () => "ok" } },
       fetch: async () => observed,
     },
   );

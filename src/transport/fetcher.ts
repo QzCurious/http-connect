@@ -1,11 +1,9 @@
 import type { EndpointContract } from "../contract/endpoint";
-import type { RequiredCodecs } from "../codec/codecs";
+import type { ResolvedCodecs } from "../codec/codecs";
 import type { CallInput } from "./call-input";
 import { prepareRequest, type PreparedRequest, type PreparedRequestFor } from "./prepare-request";
-import type { StandardSchemaV1 } from "@standard-schema/spec";
-import type { DefinedField, Prettify } from "../internal";
 import type { TransportConfig } from "./transport";
-import { discardResponseBody, validateResponse } from "./validate-response";
+import { decodeResponse, type RuntimeResult } from "./validate-response";
 
 export type FetchOptions = Omit<RequestInit, "method" | "headers" | "body" | "duplex">;
 
@@ -29,11 +27,12 @@ export function createFetcher<const Endpoint extends EndpointContract>(
     baseUrl,
     fetch,
     codecs,
-  }: Required<TransportConfig> & { codecs: NoInfer<RequiredCodecs<Endpoint>> },
+  }: Required<Pick<TransportConfig, "baseUrl" | "fetch">> & {
+    codecs: NoInfer<ResolvedCodecs<Endpoint>>;
+  },
 ): Fetcher<Endpoint> {
-  const { encoders = {}, decoders = {} } = codecs;
+  const { encoders } = codecs;
   const urlPrefix = baseUrl.replace(/\/+$/, "");
-  const responseShapes = "status" in endpoint.response ? [endpoint.response] : endpoint.response;
   const shape = endpoint.request;
   const hasCallInput =
     endpoint.path.params !== undefined ||
@@ -76,16 +75,7 @@ export function createFetcher<const Endpoint extends EndpointContract>(
 
     const response = await fetch(new Request(url, init));
 
-    try {
-      for (const shape of responseShapes) {
-        const result = await validateResponse({ shape, response, decoders });
-        if (result !== undefined) return result as RuntimeResult<Endpoint>;
-      }
-
-      throw new UnknownResponseError(response.status);
-    } finally {
-      discardResponseBody(response);
-    }
+    return decodeResponse({ endpoint, response, decoders: codecs.decoders });
   }
 
   return Object.assign(fetcher, { prepare, execute }) as Fetcher<Endpoint>;
@@ -102,29 +92,3 @@ function normalizeHeaders(preparedRequest: PreparedRequest): Headers {
   }
   return headers;
 }
-
-export type RuntimeResult<Endpoint extends EndpointContract = EndpointContract> = ResponseResult<
-  Endpoint["response"]
->;
-
-/** The observed HTTP response matched none of the declared Response Shapes. */
-export class UnknownResponseError extends Error {
-  constructor(readonly status: number) {
-    super(`No declared response shape matched the response with status ${status}.`);
-    this.name = "UnknownResponseError";
-  }
-}
-
-type ResponseField<Shape, Name extends "headers" | "body"> =
-  Shape extends Record<Name, StandardSchemaV1>
-    ? DefinedField<Name, StandardSchemaV1.InferOutput<Shape[Name]>>
-    : {};
-
-type ResponseResult<
-  Declaration extends EndpointContract["response"],
-  Shape = Declaration extends readonly (infer Item)[] ? Item : Declaration,
-> = Shape extends { status: number }
-  ? Prettify<
-      { status: Shape["status"] } & ResponseField<Shape, "headers"> & ResponseField<Shape, "body">
-    >
-  : never;

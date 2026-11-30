@@ -6,8 +6,7 @@ import {
   prepareRequest,
   toFormData,
   toURLSearchParams,
-  UnknownResponseError,
-  validateResponse,
+  decodeResponse,
   type CallInput,
   type RuntimeResult,
 } from "../src/public";
@@ -47,11 +46,11 @@ async function listNotes(input: ListNotesInput, signal?: AbortSignal): Promise<L
     headers: prepared.headers,
     signal,
   });
-  for (const shape of listNotesContract.response) {
-    const result = await validateResponse({ shape, response: observed, decoders: codecs.decoders });
-    if (result !== undefined) return result as ListNotesResult;
-  }
-  throw new UnknownResponseError(observed.status);
+  return decodeResponse({
+    endpoint: listNotesContract,
+    response: observed,
+    decoders: codecs.decoders,
+  });
 }
 
 await listNotes({
@@ -85,7 +84,7 @@ const createNoteContract = endpoint({
 type CreateNoteInput = CallInput<typeof createNoteContract>;
 type CreateNoteResult = RuntimeResult<typeof createNoteContract>;
 
-async function createNote(input: CreateNoteInput, signal?: AbortSignal) {
+async function createNote(input: CreateNoteInput, signal?: AbortSignal): Promise<CreateNoteResult> {
   const prepared = await prepareRequest(createNoteContract, input);
   const observed = await fetch(new URL(prepared.resolvedPath, origin), {
     method: prepared.method,
@@ -93,13 +92,7 @@ async function createNote(input: CreateNoteInput, signal?: AbortSignal) {
     body: JSON.stringify(prepared.body),
     signal,
   });
-  const result = await validateResponse({
-    shape: createNoteContract.response,
-    response: observed,
-    decoders: codecs.decoders,
-  });
-  if (result === undefined) throw new UnknownResponseError(observed.status);
-  return result as CreateNoteResult;
+  return decodeResponse({ endpoint: createNoteContract, response: observed });
 }
 
 await createNote({ params: { workspaceId: "acme" }, body: " First note " });
@@ -136,10 +129,11 @@ async function attachNoteImage(
     body: toFormData(prepared.body),
     signal,
   });
-  const shape = attachNoteImageContract.response;
-  const result = await validateResponse({ shape, response: observed, decoders: codecs.decoders });
-  if (result === undefined) throw new UnknownResponseError(observed.status);
-  return result as AttachNoteImageResult;
+  return decodeResponse({
+    endpoint: attachNoteImageContract,
+    response: observed,
+    decoders: codecs.decoders,
+  });
 }
 
 const imageFile = new File(["mock image bytes"], "whiteboard.png", { type: "image/png" });

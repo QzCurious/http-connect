@@ -12,13 +12,17 @@ export {
   type PathInput,
   type RequestInput,
 } from "./transport/call-input";
-export { UnknownResponseError, type RuntimeResult } from "./transport/fetcher";
 export {
   prepareRequest,
   type PreparedRequest,
   type PreparedRequestFor,
 } from "./transport/prepare-request";
-export { validateResponse } from "./transport/validate-response";
+export {
+  decodeResponse,
+  validateResponse,
+  UnknownResponseError,
+  type RuntimeResult,
+} from "./transport/validate-response";
 export { resolvePath } from "./transport/resolve-path";
 
 export { codecs, type Codecs } from "./codec/codecs";

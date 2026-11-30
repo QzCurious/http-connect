@@ -72,15 +72,15 @@ type ElementOrSelf<T> = T extends readonly (infer Item)[] ? Item : T;
 type RequiredProperty<T, P extends PropertyKey> =
   T extends Record<P, infer Key extends PropertyKey> ? Key : never;
 
-type EndpointEncoders<E extends EndpointContract> = Pick<
+type RequiredEncoders<E extends EndpointContract> = Pick<
   Encoders,
   | RequiredProperty<E["request"], "encodeAs">
   | (E["request"] extends EndpointContract["request"] & { query?: undefined } ? never : "query")
 >;
 
-type ResponseDecoders<Shapes extends EndpointContract["response"]> = Pick<
+export type RequiredDecoders<E extends EndpointContract> = Pick<
   Decoders,
-  RequiredProperty<ElementOrSelf<Shapes>, "decodeAs">
+  RequiredProperty<ElementOrSelf<E["response"]>, "decodeAs">
 >;
 
 // A registration covers a key only if every possible registration provides it.
@@ -95,12 +95,15 @@ type CodecField<Name extends string, Value> = keyof Value extends never
     ? { [K in Name]?: Value }
     : { [K in Name]: Value };
 
+/** Registrations available to the fetcher after transport defaults and overrides are merged. */
+export type ResolvedCodecs<E extends EndpointContract> = {
+  encoders: Partial<Encoders> & RequiredEncoders<E>;
+  decoders: Partial<Decoders> & RequiredDecoders<E>;
+};
+
 /** Endpoint-specific overrides, with registrations missing from defaults required. */
-export type RequiredCodecs<
-  Endpoint extends EndpointContract,
-  Defaults extends Codecs = {},
-> = CodecField<"encoders", CodecOverrides<EndpointEncoders<Endpoint>, Defaults["encoders"]>> &
-  CodecField<
-    "decoders",
-    CodecOverrides<ResponseDecoders<Endpoint["response"]>, Defaults["decoders"]>
-  >;
+export type RequiredCodecs<E extends EndpointContract, Defaults extends Codecs = {}> = CodecField<
+  "encoders",
+  CodecOverrides<RequiredEncoders<E>, Defaults["encoders"]>
+> &
+  CodecField<"decoders", CodecOverrides<RequiredDecoders<E>, Defaults["decoders"]>>;

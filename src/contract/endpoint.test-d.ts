@@ -6,7 +6,7 @@ import { request } from "./request";
 import { response, type ResponseShape } from "./response";
 import type { PathInput, RequestInput } from "../public";
 import type { CallInput } from "../transport/call-input";
-import type { RuntimeResult } from "../transport/fetcher";
+import type { RuntimeResult } from "../transport/validate-response";
 
 const getRequest = {};
 const okResponse = { status: 200 } as const;
