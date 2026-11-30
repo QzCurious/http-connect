@@ -89,26 +89,6 @@ export interface Invalid<Message extends string> {
   readonly [invalid]: { readonly [Key in Message]: never };
 }
 
-export function formatValidationIssues(issues: readonly StandardSchemaV1.Issue[]): string {
-  return issues
-    .map((issue) => {
-      if (!issue.path || issue.path.length === 0) {
-        return issue.message;
-      }
-
-      const path = issue.path
-        .map((segment) =>
-          typeof segment === "object" && segment !== null && "key" in segment
-            ? String(segment.key)
-            : String(segment),
-        )
-        .join(".");
-
-      return `${path}: ${issue.message}`;
-    })
-    .join("; ");
-}
-
 export type StandardObjectSchema = StandardSchemaV1<
   Record<string, unknown>,
   Record<string, unknown>

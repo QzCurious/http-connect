@@ -1,7 +1,7 @@
 import type { StandardSchemaV1 } from "@standard-schema/spec";
 import type { EndpointContract } from "../contract/endpoint";
 import type { RequestShape } from "../contract/request";
-import { formatValidationIssues, type Prettify } from "../internal";
+import type { Prettify } from "../internal";
 
 export type CallInput<Endpoint extends EndpointContract> = Endpoint extends unknown
   ? Prettify<PathInput<Endpoint["path"]> & RequestInput<Endpoint["request"]>>
@@ -41,7 +41,7 @@ export class CallInputValidationError extends Error {
     readonly section: "params" | "query" | "headers" | "body",
     readonly issues: readonly StandardSchemaV1.Issue[],
   ) {
-    super(`Invalid call input for "${section}": ${formatValidationIssues(issues)}`);
+    super(`Invalid call input for "${section}"`);
     this.name = "CallInputValidationError";
   }
 }
