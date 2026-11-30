@@ -1,5 +1,5 @@
 import { expectTypeOf, test } from "vitest";
-import type { DefinedField, ExpectedObjectOrArray, IsUnion, Prettify } from "./internal";
+import type { ExpectedObjectOrArray, IsUnion, Prettify } from "./internal";
 
 type Item = { format: "text" | "json"; label?: string };
 declare function define<const T>(value: ExpectedObjectOrArray<T, Item>): T;
@@ -123,30 +123,6 @@ test("prettify flattens object intersections while preserving property modifiers
   expectTypeOf<Prettify<{ readonly id: string } & { label?: string }>>().toEqualTypeOf<{
     readonly id: string;
     label?: string;
-  }>();
-});
-
-test("defined fields preserve required values, including never and null", () => {
-  expectTypeOf<DefinedField<"value", string>>().toEqualTypeOf<{
-    value: string;
-  }>();
-  expectTypeOf<DefinedField<"value", never>>().toEqualTypeOf<{
-    value: never;
-  }>();
-  expectTypeOf<DefinedField<"value", string | null>>().toEqualTypeOf<{
-    value: string | null;
-  }>();
-});
-
-test("defined fields allow omission only when output can be undefined", () => {
-  expectTypeOf<DefinedField<"value", undefined>>().toEqualTypeOf<{
-    value?: undefined;
-  }>();
-  expectTypeOf<DefinedField<"value", string | undefined>>().toEqualTypeOf<{
-    value?: string | undefined;
-  }>();
-  expectTypeOf<DefinedField<"value", unknown>>().toEqualTypeOf<{
-    value?: unknown;
   }>();
 });
 

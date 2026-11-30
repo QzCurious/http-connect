@@ -6,7 +6,7 @@ import { endpoint } from "../contract/endpoint";
 import { validateResponse } from "./validate-response";
 
 describe("validateResponse", () => {
-  it("omits undefined schema output while retaining defined falsy values", async () => {
+  it("preserves declared body values including undefined and the empty string", async () => {
     const contract = endpoint({
       method: "GET",
       path: path("/example"),
@@ -14,17 +14,18 @@ describe("validateResponse", () => {
       response: {
         status: 200,
         decodeAs: "json",
-        body: z.string().transform((value) => (value === "omit" ? undefined : value)),
+        body: z.string().transform((value) => (value === "unset" ? undefined : value)),
       },
     });
     expect(
       await validateResponse({
         shape: contract.response,
-        response: new Response(JSON.stringify("omit")),
+        response: new Response(JSON.stringify("unset")),
         decoders: codecs.decoders,
       }),
-    ).toEqual({
+    ).toStrictEqual({
       status: 200,
+      body: undefined,
     });
     expect(
       await validateResponse({
@@ -80,6 +81,7 @@ describe("validateResponse", () => {
       decoders: codecs.decoders,
     });
 
+    expect(result).not.toHaveProperty("body");
     expect(result?.headers).toEqual({
       accept: "application/json, text/plain",
     });

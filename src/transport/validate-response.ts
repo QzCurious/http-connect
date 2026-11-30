@@ -1,5 +1,5 @@
 import type { Codecs, RequiredDecoders } from "../codec/codecs";
-import type { DefinedField, Prettify } from "../internal";
+import type { Prettify, StandardObjectSchema } from "../internal";
 import type { EndpointContract } from "../contract/endpoint";
 import type { ResponseShape } from "../contract/response";
 import type { StandardSchemaV1 } from "@standard-schema/spec";
@@ -44,17 +44,17 @@ export class UnknownResponseError extends Error {
   }
 }
 
-type ResponseField<Shape, Name extends "headers" | "body"> =
-  Shape extends Record<Name, StandardSchemaV1>
-    ? DefinedField<Name, StandardSchemaV1.InferOutput<Shape[Name]>>
-    : {};
-
 type ResponseResult<
   Declaration extends EndpointContract["response"],
   Shape = Declaration extends readonly (infer Item)[] ? Item : Declaration,
 > = Shape extends { status: number }
   ? Prettify<
-      { status: Shape["status"] } & ResponseField<Shape, "headers"> & ResponseField<Shape, "body">
+      { status: Shape["status"] } & (Shape extends { headers: StandardObjectSchema }
+        ? { headers: StandardSchemaV1.InferOutput<Shape["headers"]> }
+        : {}) &
+        (Shape extends { body: StandardSchemaV1 }
+          ? { body: StandardSchemaV1.InferOutput<Shape["body"]> }
+          : {})
     >
   : never;
 
@@ -152,6 +152,6 @@ export async function validateResponse({
   return {
     status: shape.status,
     ...(validatedHeaders !== undefined ? { headers: validatedHeaders } : {}),
-    ...(validatedBody !== undefined ? { body: validatedBody } : {}),
+    ...(shape.body !== undefined ? { body: validatedBody } : {}),
   };
 }

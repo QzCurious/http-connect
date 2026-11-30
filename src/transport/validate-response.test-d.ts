@@ -28,6 +28,7 @@ test("defined fields follow schema output and exact status", () => {
       { status: 204 },
       { status: 205, decodeAs: "json", body: z.undefined() },
       { status: 206, decodeAs: "json", body: z.never() },
+      { status: 207, decodeAs: "json", body: z.unknown() },
       {
         status: 404,
         decodeAs: "json",
@@ -55,18 +56,22 @@ test("defined fields follow schema output and exact status", () => {
   }>();
   expectTypeOf<Extract<Defined, { status: 202 }>>().toEqualTypeOf<{
     status: 202;
-    body?: string | undefined;
+    body: string | undefined;
   }>();
   expectTypeOf<Extract<Defined, { status: 204 }>>().toEqualTypeOf<{
     status: 204;
   }>();
   expectTypeOf<Extract<Defined, { status: 205 }>>().toEqualTypeOf<{
     status: 205;
-    body?: undefined;
+    body: undefined;
   }>();
   expectTypeOf<Extract<Defined, { status: 206 }>>().toEqualTypeOf<{
     status: 206;
     body: never;
+  }>();
+  expectTypeOf<Extract<Defined, { status: 207 }>>().toEqualTypeOf<{
+    status: 207;
+    body: unknown;
   }>();
   expectTypeOf<Extract<Defined, { status: 404 }>["body"]>().toEqualTypeOf<string | null>();
   expectTypeOf<Extract<RuntimeResult<typeof contract>, Error>>().toEqualTypeOf<never>();

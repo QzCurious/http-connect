@@ -23,13 +23,6 @@ export type Prettify<T, Result = { [K in keyof T]: T[K] } & {}> = [T] extends [o
   ? Result
   : Result & ({} | null | undefined);
 
-/** A declared field whose runtime value is omitted when it is undefined.
- * Declaration presence must be checked separately; never is a required value.
- */
-export type DefinedField<Name extends PropertyKey, Value> = undefined extends Value
-  ? { [Key in Name]?: Value }
-  : { [Key in Name]: Value };
-
 // Collect extra keys from every union member before building the constraint.
 type ExtraPropertyKeys<Actual, AllowedKeys extends PropertyKey> = Actual extends unknown
   ? Exclude<keyof Actual, AllowedKeys>
