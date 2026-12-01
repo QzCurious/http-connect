@@ -5,8 +5,32 @@ import type { CallInput } from "./call-input";
 import { endpoint } from "../contract/endpoint";
 import { prepareRequest, type PreparedRequest, type PreparedRequestFor } from "./prepare-request";
 
-// @ts-expect-error - PreparedRequestFor requires an explicit endpoint type
-type MissingPreparedRequestEndpoint = PreparedRequestFor;
+// @ts-expect-error - PreparedRequestFor requires an explicit contract type
+type MissingPreparedRequestContract = PreparedRequestFor;
+
+test("preserves path and body correlations across endpoint unions", () => {
+  const byId = {
+    path: path("/users/{id}", z.object({ id: z.string() })),
+    request: { encodeAs: "text", body: z.string() },
+  } as const;
+  const byPage = {
+    path: path("/pages/{page}", z.object({ page: z.number() })),
+    request: { encodeAs: "json", body: z.number() },
+  } as const;
+  const first = { ...byId, method: "PUT", response: { status: 204 } } as const;
+  const second = { ...byPage, method: "POST", response: { status: 204 } } as const;
+  const contract = Math.random() < 0.5 ? first : second;
+  // @ts-expect-error - CallInput requires the endpoint's response declaration.
+  type Incomplete = CallInput<Omit<typeof first, "response">>;
+  // @ts-expect-error - PreparedRequestFor also requires a full endpoint.
+  type IncompletePrepared = PreparedRequestFor<Omit<typeof first, "response">>;
+  expectTypeOf<CallInput<typeof contract>>().toEqualTypeOf<
+    { params: { id: string }; body: string } | { params: { page: number }; body: number }
+  >();
+  expectTypeOf(prepareRequest(contract, { params: { id: "alice" }, body: "value" })).toEqualTypeOf<
+    Promise<PreparedRequestFor<typeof first> | PreparedRequestFor<typeof second>>
+  >();
+});
 
 test("includes only declared sections and keeps declared sections required", () => {
   const contract = endpoint({

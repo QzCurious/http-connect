@@ -1,6 +1,6 @@
-import type { RequestEncoders, RequiredRequestEncoders } from "../contract/request";
-import type { ResponseDecoders, RequiredResponseDecoders } from "../contract/response";
 import type { EndpointContract } from "../contract/endpoint";
+import type { RequestEncoders, RequiredRequestEncoders } from "../contract/request";
+import type { RequiredResponseDecoders, ResponseDecoders } from "../contract/response";
 import { shallowMergeDefined } from "../internal";
 import { createFetcher, type CompatibleEndpoint, type Fetch } from "./fetcher";
 

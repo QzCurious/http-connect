@@ -1,50 +1,45 @@
 import { expectTypeOf, test } from "vitest";
 import { z } from "zod";
-import { decoders, matchResponse, validateResponse, path, endpoint } from "../public";
+import { decoders, matchResponse, validateResponse } from "../public";
 import type { RuntimeResult } from "./validate-response";
 
 test("defined fields follow schema output and exact status", () => {
-  const contract = endpoint({
-    method: "GET",
-    path: path("/example"),
-    request: {},
-    response: [
-      {
-        status: 200,
-        decodeAs: "json",
-        body: z.object({ id: z.string() }),
-        headers: z.object({ trace: z.string().optional() }),
-      },
-      {
-        status: 201,
-        decodeAs: "json",
-        body: z.string().optional().default("fallback"),
-      },
-      {
-        status: 202,
-        decodeAs: "json",
-        body: z.string().transform((value) => value || undefined),
-      },
-      { status: 204 },
-      { status: 205, decodeAs: "json", body: z.undefined() },
-      { status: 206, decodeAs: "json", body: z.never() },
-      { status: 207, decodeAs: "json", body: z.unknown() },
-      {
-        status: 404,
-        decodeAs: "json",
-        body: z.string().nullable(),
-      },
-    ],
-  });
-  type Defined = RuntimeResult<typeof contract.response>;
+  const shapes = [
+    {
+      status: 200,
+      decodeAs: "json",
+      body: z.object({ id: z.string() }),
+      headers: z.object({ trace: z.string().optional() }),
+    },
+    {
+      status: 201,
+      decodeAs: "json",
+      body: z.string().optional().default("fallback"),
+    },
+    {
+      status: 202,
+      decodeAs: "json",
+      body: z.string().transform((value) => value || undefined),
+    },
+    { status: 204 },
+    { status: 205, decodeAs: "json", body: z.undefined() },
+    { status: 206, decodeAs: "json", body: z.never() },
+    { status: 207, decodeAs: "json", body: z.unknown() },
+    {
+      status: 404,
+      decodeAs: "json",
+      body: z.string().nullable(),
+    },
+  ] as const;
+  type Defined = RuntimeResult<typeof shapes>;
   const response = new Response();
   expectTypeOf(
-    matchResponse({ shapes: contract.response, response, decoders: { json: decoders.json } }),
+    matchResponse({ shapes, response, decoders: { json: decoders.json } }),
   ).toEqualTypeOf<Promise<Defined>>();
   // @ts-expect-error A response with a body requires the decoder map.
-  matchResponse({ shapes: contract.response, response });
+  matchResponse({ shapes, response });
   // @ts-expect-error This contract requires a JSON decoder.
-  matchResponse({ shapes: contract.response, response, decoders: {} });
+  matchResponse({ shapes, response, decoders: {} });
   expectTypeOf<Extract<Defined, { status: 200 }>>().toEqualTypeOf<{
     status: 200;
     body: { id: string };
@@ -74,30 +69,25 @@ test("defined fields follow schema output and exact status", () => {
     body: unknown;
   }>();
   expectTypeOf<Extract<Defined, { status: 404 }>["body"]>().toEqualTypeOf<string | null>();
-  expectTypeOf<Extract<RuntimeResult<typeof contract.response>, Error>>().toEqualTypeOf<never>();
+  expectTypeOf<Extract<RuntimeResult<typeof shapes>, Error>>().toEqualTypeOf<never>();
 });
 
 test("same-status alternatives retain correlated headers and bodies", () => {
-  const contract = endpoint({
-    method: "GET",
-    path: path("/"),
-    request: {},
-    response: [
-      {
-        status: 200,
-        headers: z.object({ mode: z.literal("first") }),
-        decodeAs: "json",
-        body: z.object({ first: z.string() }),
-      },
-      {
-        status: 200,
-        headers: z.object({ mode: z.literal("second") }),
-        decodeAs: "text",
-        body: z.string(),
-      },
-    ],
-  });
-  expectTypeOf<RuntimeResult<typeof contract.response>>().toEqualTypeOf<
+  const shapes = [
+    {
+      status: 200,
+      headers: z.object({ mode: z.literal("first") }),
+      decodeAs: "json",
+      body: z.object({ first: z.string() }),
+    },
+    {
+      status: 200,
+      headers: z.object({ mode: z.literal("second") }),
+      decodeAs: "text",
+      body: z.string(),
+    },
+  ] as const;
+  expectTypeOf<RuntimeResult<typeof shapes>>().toEqualTypeOf<
     | {
         status: 200;
         headers: { mode: "first" };

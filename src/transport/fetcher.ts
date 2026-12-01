@@ -19,14 +19,15 @@ export type CompatibleEndpoint<E extends EndpointContract> = E &
     ? {}
     : { request: Invalid<"Error: Fetch cannot send GET or HEAD requests with a body."> });
 
-type InputArgs<Endpoint extends EndpointContract> =
-  KeysOfUnion<CallInput<Endpoint>> extends never ? [] : [input: CallInput<Endpoint>];
-
 export type Fetcher<Endpoint extends EndpointContract> = {
   (
-    ...args: [...InputArgs<Endpoint>, options?: FetchOptions]
+    ...args: KeysOfUnion<CallInput<Endpoint>> extends never
+      ? [options?: FetchOptions]
+      : [input: CallInput<Endpoint>, options?: FetchOptions]
   ): Promise<RuntimeResult<Endpoint["response"]>>;
-  prepare(...args: InputArgs<Endpoint>): Promise<PreparedRequestFor<Endpoint>>;
+  prepare(
+    ...args: KeysOfUnion<CallInput<Endpoint>> extends never ? [] : [input: CallInput<Endpoint>]
+  ): Promise<PreparedRequestFor<Endpoint>>;
   execute(
     prepared: PreparedRequestFor<Endpoint>,
     options?: FetchOptions,

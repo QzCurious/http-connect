@@ -1,5 +1,6 @@
 import type { StandardSchemaV1 } from "@standard-schema/spec";
 import type { EndpointContract } from "../contract/endpoint";
+import type { PathShape } from "../contract/path";
 import type { RequestShape } from "../contract/request";
 import type { Prettify } from "../internal";
 
@@ -7,7 +8,7 @@ export type CallInput<Endpoint extends EndpointContract> = Endpoint extends unkn
   ? Prettify<PathInput<Endpoint["path"]> & RequestInput<Endpoint["request"]>>
   : never;
 
-export type PathInput<Path extends EndpointContract["path"]> = Path extends {
+export type PathInput<Path extends PathShape> = Path extends {
   params: infer S extends StandardSchemaV1;
 }
   ? { params: StandardSchemaV1.InferInput<S> }

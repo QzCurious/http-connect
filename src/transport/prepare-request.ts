@@ -1,8 +1,8 @@
 import { resolvePath } from "./resolve-path";
 import type { StandardSchemaV1 } from "@standard-schema/spec";
 import type { URLSearchParamsObject } from "../codec/search-params";
-import type { EndpointContract } from "../contract/endpoint";
-import type { PathParamValue, ResolvedPath } from "../contract/path";
+import type { EndpointContract, HttpMethod } from "../contract/endpoint";
+import type { PathParamValue, PathShape, ResolvedPath } from "../contract/path";
 import type {
   RequestEncoderInputMap,
   RequestEncoderKey,
@@ -72,11 +72,11 @@ export async function prepareRequest<const Contract extends EndpointContract>(
 }
 
 export type PreparedRequestFor<Contract extends EndpointContract> = Contract extends unknown
-  ? ExactPreparedRequest<Contract, Contract["request"]>
+  ? ExactPreparedRequest<Contract>
   : never;
 
 export type PreparedRequest = {
-  readonly method: EndpointContract["method"];
+  readonly method: HttpMethod;
   readonly resolvedPath: string;
   readonly query?: URLSearchParamsObject;
   readonly headers?: Readonly<Record<string, string>>;
@@ -100,7 +100,7 @@ type PreparedRequestBody =
       readonly body?: never;
     };
 
-type ExactPathParams<Path extends EndpointContract["path"]> = Path extends {
+type ExactPathParams<Path extends PathShape> = Path extends {
   params: StandardSchemaV1;
 }
   ? Extract<StandardSchemaV1.InferOutput<Path["params"]>, Record<string, PathParamValue>>
@@ -136,14 +136,11 @@ type ExactPreparedBody<Request extends RequestShape> = Request extends {
   ? PreparedBodyForEncoding<Request["encodeAs"], StandardSchemaV1.InferOutput<Request["body"]>>
   : { encodeAs?: never; body?: never };
 
-type ExactPreparedRequest<
-  Contract extends EndpointContract,
-  Request extends RequestShape,
-> = Prettify<
+type ExactPreparedRequest<Contract extends EndpointContract> = Prettify<
   {
     method: Contract["method"];
     resolvedPath: ResolvedPath<Contract["path"]["template"], ExactPathParams<Contract["path"]>>;
-  } & ExactPreparedQuery<Request> &
-    ExactPreparedHeaders<Request> &
-    ExactPreparedBody<Request>
+  } & ExactPreparedQuery<Contract["request"]> &
+    ExactPreparedHeaders<Contract["request"]> &
+    ExactPreparedBody<Contract["request"]>
 >;
