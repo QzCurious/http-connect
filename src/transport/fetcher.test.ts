@@ -1,4 +1,5 @@
-import { codecs } from "../codec/codecs";
+import { encoders } from "../codec/encoders";
+import { decoders } from "../codec/decoders";
 import { CallInputValidationError } from "../public";
 import { path } from "../contract/path";
 import { describe, expect, it, vi } from "vitest";
@@ -19,7 +20,7 @@ describe("createFetcher", () => {
         request: {},
         response: { status: 204 },
       }),
-      { baseUrl, codecs, fetch },
+      { baseUrl, fetch },
     );
 
     const prepared = await fetcher.prepare();
@@ -50,7 +51,6 @@ describe("createFetcher", () => {
       }),
       {
         baseUrl,
-        codecs,
         fetch: async () => {
           throw failure;
         },
@@ -73,7 +73,7 @@ it("throws a validation error for invalid schema input before dispatch", async (
       },
       response: { status: 204 },
     }),
-    { baseUrl, codecs, fetch },
+    { baseUrl, fetch, encoders },
   );
   await expect(send({ body: -1 })).rejects.toBeInstanceOf(CallInputValidationError);
   expect(fetch).not.toHaveBeenCalled();
@@ -88,7 +88,7 @@ it("passes the validated body and second-argument options to execution", async (
       request: { encodeAs: "text", body: z.string().trim() },
       response: { status: 201, decodeAs: "json", body: z.object({ saved: z.boolean() }) },
     }),
-    { baseUrl, codecs, fetch },
+    { baseUrl, fetch, encoders, decoders },
   );
 
   await expect(send({ body: " hello " }, { cache: "reload" })).resolves.toEqual({
@@ -115,8 +115,8 @@ it("throws UnknownResponseError when the exact status response body cannot parse
 
   const send = createFetcher(contract, {
     baseUrl,
-    codecs,
     fetch: async () => new Response("not-json", { status: 200 }),
+    decoders,
   });
   const result = send();
 
@@ -145,8 +145,8 @@ it("does not try another response shape when status validation fails", async () 
 
   const send = createFetcher(contract, {
     baseUrl,
-    codecs,
     fetch: async () => new Response(JSON.stringify({ other: true }), { status: 200 }),
+    decoders,
   });
   const result = send();
 
@@ -184,7 +184,7 @@ it("tries all alternatives with the observed status and discards the original bo
     .fn<() => Promise<Response>>()
     .mockResolvedValueOnce(observed)
     .mockResolvedValueOnce(Response.json({ type: "other" }));
-  const send = createFetcher(contract, { baseUrl, codecs, fetch });
+  const send = createFetcher(contract, { baseUrl, fetch, decoders });
   await expect(send()).resolves.toEqual({
     status: 200,
     body: { type: "second", value: 42 },
@@ -205,8 +205,8 @@ it("can fall back to another decoder for the same status", async () => {
   });
   const send = createFetcher(contract, {
     baseUrl,
-    codecs,
     fetch: async () => new Response("plain text"),
+    decoders,
   });
   await expect(send()).resolves.toEqual({
     status: 200,
@@ -219,7 +219,7 @@ it.each([200, 418])("cancels an unread body when the observed status is %i", asy
   const observed = new Response(new ReadableStream({ cancel }), { status });
   const send = createFetcher(
     endpoint({ method: "GET", path: path("/"), request: {}, response: { status: 200 } }),
-    { baseUrl, codecs, fetch: async () => observed },
+    { baseUrl, fetch: async () => observed },
   );
 
   if (status === 200) await expect(send()).resolves.toEqual({ status });
@@ -246,8 +246,8 @@ it("releases both branches when the first decoder returns without reading", asyn
     }),
     {
       baseUrl,
-      codecs: { encoders: {}, decoders: { ...codecs.decoders, text: () => "ok" } },
       fetch: async () => observed,
+      decoders: { ...decoders, text: () => "ok" },
     },
   );
 

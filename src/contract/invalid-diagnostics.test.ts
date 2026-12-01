@@ -114,9 +114,9 @@ test.each(cases)("diagnostics explain %s", async (expression, field, message) =>
   const document = await server.open(
     path.join(process.cwd(), "src", "__invalid_diagnostics.ts"),
     `
-import { path, endpoint, request, response, codecs, createTransport } from "./public";
+import { path, endpoint, request, response, encoders, decoders, createTransport } from "./public";
 import { z } from "zod";
-const transport = createTransport({ codecs, baseUrl: "https://example.com", fetch });
+const transport = createTransport({ baseUrl: "https://example.com", fetch, encoders, decoders });
 const extraKey = Symbol();
 ${expression};
 `,

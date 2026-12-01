@@ -1,5 +1,6 @@
 import { QueryClient } from "@tanstack/query-core";
-import { codecs } from "../codec/codecs";
+import { encoders } from "../codec/encoders";
+import { decoders } from "../codec/decoders";
 import { describe, expect, expectTypeOf, it, onTestFinished, vi } from "vitest";
 import { z } from "zod";
 import { path, endpoint } from "../public";
@@ -16,9 +17,10 @@ function setup() {
     sent,
     fetchMock,
     transport: createTransport({
-      codecs,
       baseUrl: "https://example.com",
       fetch: fetchMock,
+      encoders,
+      decoders,
     }),
   };
 }
@@ -402,15 +404,15 @@ it.each(["form-data", "form-urlencoded"] as const)(
     const transform = vi.fn((input: string) => ({ tag: input.trim().split(",") }));
     const body = z.string().transform(transform);
     const route = { ...facts, response: { status: 204 } } as const;
-    const encoders = {
-      "form-data": vi.fn(codecs.encoders["form-data"]),
-      "form-urlencoded": vi.fn(codecs.encoders["form-urlencoded"]),
+    const overrideEncoders = {
+      "form-data": vi.fn(encoders["form-data"]),
+      "form-urlencoded": vi.fn(encoders["form-urlencoded"]),
     };
     const search = transport.createFetcher(
       encoding === "form-data"
         ? endpoint({ ...route, request: { encodeAs: "form-data", body } })
         : endpoint({ ...route, request: { encodeAs: "form-urlencoded", body } }),
-      { codecs: { encoders } },
+      { encoders: overrideEncoders },
     );
     const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
     const lookup = async (input: string) => {
@@ -427,7 +429,10 @@ it.each(["form-data", "form-urlencoded"] as const)(
     await lookup("a,b");
     await lookup("b,a");
     expect(transform).toHaveBeenCalledTimes(3);
-    expect(encoders[encoding].mock.calls).toEqual([[{ tag: ["a", "b"] }], [{ tag: ["b", "a"] }]]);
+    expect(overrideEncoders[encoding].mock.calls).toEqual([
+      [{ tag: ["a", "b"] }],
+      [{ tag: ["b", "a"] }],
+    ]);
     expect(sent).toHaveLength(2);
     expect((await sent[0]!.formData()).getAll("tag")).toEqual(["a", "b"]);
     expect((await sent[1]!.formData()).getAll("tag")).toEqual(["b", "a"]);

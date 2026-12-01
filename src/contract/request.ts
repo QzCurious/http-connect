@@ -1,17 +1,17 @@
 import type { StandardSchemaV1, StandardTypedV1 } from "@standard-schema/spec";
-import type { RequestEncoderInputMap } from "../codec/codecs";
-import type { URLSearchParamsValue } from "../codec/search-params";
+import type { FormDataObject } from "../codec/form-data";
+import type { URLSearchParamsObject, URLSearchParamsValue } from "../codec/search-params";
 import type {
   ExpectedObjectSchema,
   Invalid,
   IsUnion,
+  JsonValue,
   KeysOfUnion,
+  MaybePromise,
   NoExtraPropertiesConstraint,
   Prettify,
   StandardObjectSchema,
 } from "../internal";
-
-export type RequestEncoderKey = Prettify<keyof RequestEncoderInputMap>;
 
 export type RequestShapeInput = {
   query?: StandardObjectSchema;
@@ -22,6 +22,43 @@ export type RequestShapeInput = {
 
 export type RequestShape = RequestShapeInput &
   ({ encodeAs?: never; body?: never } | { encodeAs: RequestEncoderKey; body: StandardSchemaV1 });
+
+export type RequestEncoderInputMap = {
+  json: JsonValue;
+  text: string;
+  "form-data": FormDataObject;
+  "form-urlencoded": URLSearchParamsObject;
+  binary: Blob | ArrayBuffer | Uint8Array;
+  stream: ReadableStream<Uint8Array>;
+};
+
+export type RequestEncoderKey = Prettify<keyof RequestEncoderInputMap>;
+
+type RequestEncoderOutputMap = {
+  json: string;
+  text: string;
+  "form-data": FormData;
+  "form-urlencoded": URLSearchParams;
+  binary: Blob | ArrayBuffer;
+  stream: ReadableStream<Uint8Array>;
+};
+
+export type RequestEncoders = { query: (query: URLSearchParamsObject) => URLSearchParams } & {
+  [K in keyof RequestEncoderInputMap]: (
+    value: RequestEncoderInputMap[K],
+  ) => MaybePromise<RequestEncoderOutputMap[K]>;
+};
+
+export type RequiredRequestEncoders<Shape extends RequestShape> = Pick<
+  RequestEncoders,
+  | Extract<Shape, { encodeAs: keyof RequestEncoders }>["encodeAs"]
+  | Extract<KeysOfUnion<Shape>, "query">
+>;
+
+export type RequestEncodersOption<Shape extends RequestShape> =
+  keyof RequiredRequestEncoders<Shape> extends never
+    ? {}
+    : { encoders: RequiredRequestEncoders<Shape> };
 
 export function request<const Shape extends RequestShapeInput>(
   shape: Shape &

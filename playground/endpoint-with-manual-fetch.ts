@@ -1,12 +1,12 @@
 import { z } from "zod";
 import {
-  codecs,
+  decoders,
   endpoint,
   path,
   prepareRequest,
   toFormData,
   toURLSearchParams,
-  decodeResponse,
+  matchResponse,
   type CallInput,
   type RuntimeResult,
 } from "../src/public";
@@ -35,7 +35,7 @@ const listNotesContract = endpoint({
 });
 
 type ListNotesInput = CallInput<typeof listNotesContract>;
-type ListNotesResult = RuntimeResult<typeof listNotesContract>;
+type ListNotesResult = RuntimeResult<typeof listNotesContract.response>;
 
 async function listNotes(input: ListNotesInput, signal?: AbortSignal): Promise<ListNotesResult> {
   const prepared = await prepareRequest(listNotesContract, input);
@@ -46,10 +46,10 @@ async function listNotes(input: ListNotesInput, signal?: AbortSignal): Promise<L
     headers: prepared.headers,
     signal,
   });
-  return decodeResponse({
-    endpoint: listNotesContract,
+  return matchResponse({
+    shapes: listNotesContract.response,
     response: observed,
-    decoders: codecs.decoders,
+    decoders,
   });
 }
 
@@ -82,7 +82,7 @@ const createNoteContract = endpoint({
 });
 
 type CreateNoteInput = CallInput<typeof createNoteContract>;
-type CreateNoteResult = RuntimeResult<typeof createNoteContract>;
+type CreateNoteResult = RuntimeResult<typeof createNoteContract.response>;
 
 async function createNote(input: CreateNoteInput, signal?: AbortSignal): Promise<CreateNoteResult> {
   const prepared = await prepareRequest(createNoteContract, input);
@@ -92,7 +92,7 @@ async function createNote(input: CreateNoteInput, signal?: AbortSignal): Promise
     body: JSON.stringify(prepared.body),
     signal,
   });
-  return decodeResponse({ endpoint: createNoteContract, response: observed });
+  return matchResponse({ shapes: createNoteContract.response, response: observed });
 }
 
 await createNote({ params: { workspaceId: "acme" }, body: " First note " });
@@ -117,7 +117,7 @@ const attachNoteImageContract = endpoint({
 });
 
 type AttachNoteImageInput = CallInput<typeof attachNoteImageContract>;
-type AttachNoteImageResult = RuntimeResult<typeof attachNoteImageContract>;
+type AttachNoteImageResult = RuntimeResult<typeof attachNoteImageContract.response>;
 
 async function attachNoteImage(
   input: AttachNoteImageInput,
@@ -129,10 +129,10 @@ async function attachNoteImage(
     body: toFormData(prepared.body),
     signal,
   });
-  return decodeResponse({
-    endpoint: attachNoteImageContract,
+  return matchResponse({
+    shapes: attachNoteImageContract.response,
     response: observed,
-    decoders: codecs.decoders,
+    decoders,
   });
 }
 

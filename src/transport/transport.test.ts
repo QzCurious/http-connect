@@ -1,5 +1,6 @@
 import { toURLSearchParams } from "../codec/search-params";
-import { codecs } from "../codec/codecs";
+import { encoders } from "../codec/encoders";
+import { decoders } from "../codec/decoders";
 import { path } from "../contract/path";
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
@@ -16,9 +17,10 @@ describe("fetch transport", () => {
       return new Response(null, { status: 204 });
     });
     const transport = createTransport({
-      codecs,
       baseUrl: "https://api.example.com/v1/",
       fetch: fetchMock,
+      encoders,
+      decoders,
     });
     const fetcher = transport.createFetcher(
       endpoint({
@@ -86,9 +88,10 @@ describe("fetch transport", () => {
       });
     });
     const transport = createTransport({
-      codecs,
       baseUrl: "https://api.example.com",
       fetch: fetchMock as typeof fetch,
+      encoders,
+      decoders,
     });
     const fetcher = transport.createFetcher(
       endpoint({
@@ -141,9 +144,10 @@ it("executes one request with response alternatives and transport options", asyn
     return Response.json({ type: "text", length: 5 });
   });
   const transport = createTransport({
-    codecs,
     baseUrl: "https://api.example.com",
     fetch: fetchMock as typeof fetch,
+    encoders,
+    decoders,
   });
   const send = transport.createFetcher(
     endpoint({
@@ -189,9 +193,10 @@ it.each(["GET", "HEAD"] as const)(
     });
     const fetchMock = vi.fn<typeof fetch>();
     const transport = createTransport({
-      codecs,
       baseUrl: "https://api.example.com",
       fetch: fetchMock,
+      encoders,
+      decoders,
     });
     // @ts-expect-error - exercise native Request behavior for an untyped caller.
     const send = transport.createFetcher(shapes);
@@ -213,18 +218,14 @@ it("binds codecs per key and isolates overrides between fetchers", async () => {
   const transport = createTransport({
     baseUrl: "https://example.com",
     fetch: async (request) => new Response(await request.text()),
-    codecs: {
-      encoders: { text: async (value) => value.toUpperCase() },
-    },
+    encoders: { text: async (value) => value.toUpperCase() },
   });
   const customized = transport.createFetcher(contract, {
-    codecs: {
-      encoders: { text: (value) => value.toLowerCase() },
-      decoders: { text: async (r) => "(" + (await r.text()) + ")" },
-    },
+    encoders: { text: (value) => value.toLowerCase() },
+    decoders: { text: async (r) => "(" + (await r.text()) + ")" },
   });
   const inherited = transport.createFetcher(contract, {
-    codecs: { decoders: { text: codecs.decoders.text } },
+    decoders: { text: decoders.text },
   });
   await expect(customized({ body: " Ab " })).resolves.toEqual({ status: 200, body: "(ab)" });
   await expect(inherited({ body: " Ab " })).resolves.toEqual({ status: 200, body: "AB" });
@@ -245,17 +246,17 @@ it("encodes the validated query with the fetcher override", async () => {
   };
   const transport = createTransport({
     ...config,
-    codecs: { encoders: { "form-urlencoded": codecs.encoders["form-urlencoded"] } },
+    encoders: { "form-urlencoded": encoders["form-urlencoded"] },
   });
   const encodeQuery = vi.fn(toURLSearchParams);
-  const send = transport.createFetcher(contract, { codecs: { encoders: { query: encodeQuery } } });
+  const send = transport.createFetcher(contract, { encoders: { query: encodeQuery } });
   await send({ query: { tag: " a " } });
   expect(encodeQuery).toHaveBeenCalledWith({ tag: "a" });
   expect(config.fetch.mock.calls[0]![0].url).toBe("https://example.com/?tag=a");
 
-  const shared = createTransport({ ...config, codecs: { encoders: { query: encodeQuery } } });
+  const shared = createTransport({ ...config, encoders: { query: encodeQuery } });
   await shared.createFetcher(contract, {
-    codecs: { encoders: { query: (query) => new URLSearchParams({ label: String(query.tag) }) } },
+    encoders: { query: (query) => new URLSearchParams({ label: String(query.tag) }) },
   })({ query: { tag: " b " } });
   expect(config.fetch.mock.calls[1]![0].url).toBe("https://example.com/?label=b");
   expect(encodeQuery).toHaveBeenCalledTimes(1);
@@ -268,7 +269,7 @@ it("resolves registered codecs at binding and inherits an explicitly undefined o
   const transport = createTransport({
     baseUrl: "https://example.com",
     fetch: async () => new Response(),
-    codecs: { decoders: defaults },
+    decoders: defaults,
   });
   const send = transport.createFetcher(
     endpoint({
@@ -277,7 +278,7 @@ it("resolves registered codecs at binding and inherits an explicitly undefined o
       request: {},
       response: { status: 200, decodeAs: "text", body: z.string() },
     }),
-    { codecs: { decoders: { text: undefined } } },
+    { decoders: { text: undefined } },
   );
   defaults.text = async () => "changed";
   await expect(send()).resolves.toEqual({ status: 200, body: "inherited" });

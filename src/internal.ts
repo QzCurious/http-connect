@@ -1,5 +1,7 @@
 import type { StandardSchemaV1, StandardTypedV1 } from "@standard-schema/spec";
 
+export type MaybePromise<T> = T | Promise<T>;
+
 /**
  * Makes types easier to read in editor hovers and error messages.
  *

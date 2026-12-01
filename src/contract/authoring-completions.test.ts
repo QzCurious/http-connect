@@ -2,7 +2,7 @@ import path from "node:path";
 import { afterAll, beforeAll, test, expect } from "vitest";
 import { startLanguageServer } from "../authoring-test-utils";
 const imports = `
-import { path, endpoint, codecs, createTransport, type CallInput } from "./public";
+import { path, endpoint, encoders, decoders, createTransport, type CallInput } from "./public";
 import { prepareRequest } from "./transport/prepare-request";
 import { z } from "zod";
 const contract = endpoint({
@@ -12,7 +12,7 @@ const contract = endpoint({
     encodeAs: "json", body: z.object({ name: z.string() }) },
   response: { status: 200 }
 });
-const transport = createTransport({ codecs, baseUrl: "https://example.com", fetch });
+const transport = createTransport({ baseUrl: "https://example.com", fetch, encoders, decoders });
 const fetcher = transport.createFetcher(contract);
 `;
 const requestFields = ["query", "headers", "body", "encodeAs"];
@@ -43,7 +43,7 @@ const cases: [string, string, string[]][] = [
   ["prepareRequest input", "prepareRequest(contract, { /**/ })", sections],
   ["typed Call Input", "const input: CallInput<typeof contract> = { /**/ }", sections],
   ["fetcher input", "fetcher({ /**/ })", sections],
-  ["transport config", "createTransport({ /**/ })", ["baseUrl", "fetch", "codecs"]],
+  ["transport config", "createTransport({ /**/ })", ["baseUrl", "fetch", "encoders", "decoders"]],
   [
     "transport endpoint",
     "transport.createFetcher(endpoint({ /**/ }))",

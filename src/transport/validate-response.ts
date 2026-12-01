@@ -1,23 +1,21 @@
-import type { Codecs, Decoders } from "../codec/codecs";
-import type { ElementOrSelf, Prettify, StandardObjectSchema } from "../internal";
-import type { EndpointContract } from "../contract/endpoint";
-import type { ResponseShape } from "../contract/response";
 import type { StandardSchemaV1 } from "@standard-schema/spec";
+import type { ResponseDecoders, ResponseDecodersOption, ResponseShape } from "../contract/response";
+import type { ElementOrSelf, Prettify, StandardObjectSchema } from "../internal";
+
+type ResponseShapes = ResponseShape | readonly ResponseShape[];
 
 /** Takes ownership of an unread response and discards its body after matching. */
-export async function decodeResponse<const Endpoint extends EndpointContract>({
-  endpoint,
-  response,
-  decoders,
-}: { endpoint: Endpoint; response: Response } & NoInfer<DecoderOptions<Endpoint>>): Promise<
-  RuntimeResult<Endpoint>
-> {
-  const responseShapes = "status" in endpoint.response ? [endpoint.response] : endpoint.response;
+export async function matchResponse<const Shapes extends ResponseShapes>(
+  options: { shapes: Shapes; response: Response } & ResponseDecodersOption<Shapes>,
+): Promise<RuntimeResult<Shapes>> {
+  const { shapes, response } = options;
+  type Shape = ElementOrSelf<Shapes>;
+  const responseShapes = ("status" in shapes ? [shapes] : shapes) as readonly Shape[];
 
   try {
     for (const shape of responseShapes) {
-      const result = await validateResponse({ shape, response, decoders: decoders ?? {} });
-      if (result !== undefined) return result as RuntimeResult<Endpoint>;
+      const result = await validateResponse<Shape>({ ...options, shape, response });
+      if (result !== undefined) return result as RuntimeResult<Shapes>;
     }
 
     throw new UnknownResponseError(response.status);
@@ -26,8 +24,8 @@ export async function decodeResponse<const Endpoint extends EndpointContract>({
   }
 }
 
-export type RuntimeResult<Endpoint extends EndpointContract = EndpointContract> = ResponseResult<
-  Endpoint["response"]
+export type RuntimeResult<Shapes extends ResponseShapes = ResponseShapes> = ResponseResult<
+  ElementOrSelf<Shapes>
 >;
 
 /** The observed HTTP response matched none of the declared Response Shapes. */
@@ -38,10 +36,7 @@ export class UnknownResponseError extends Error {
   }
 }
 
-type ResponseResult<
-  Declaration extends EndpointContract["response"],
-  Shape = ElementOrSelf<Declaration>,
-> = Shape extends { status: number }
+type ResponseResult<Shape> = Shape extends { status: number }
   ? Prettify<
       { status: Shape["status"] } & (Shape extends { headers: StandardObjectSchema }
         ? { headers: StandardSchemaV1.InferOutput<Shape["headers"]> }
@@ -52,26 +47,10 @@ type ResponseResult<
     >
   : never;
 
-export type RequiredDecoders<E extends EndpointContract> = Pick<
-  Decoders,
-  Extract<ElementOrSelf<E["response"]>, { decodeAs: keyof Decoders }>["decodeAs"]
->;
-
-type DecoderOptions<E extends EndpointContract> = Pick<Codecs, "decoders"> &
-  (
-    | { decoders: RequiredDecoders<E> }
-    | (keyof RequiredDecoders<E> extends never ? { decoders?: undefined } : never)
-  );
-
-export async function validateResponse({
-  shape,
-  response,
-  decoders,
-}: {
-  shape: ResponseShape;
-  response: Response;
-  decoders: NonNullable<Codecs["decoders"]>;
-}) {
+export async function validateResponse<const Shape extends ResponseShape>(
+  options: { shape: Shape; response: Response } & ResponseDecodersOption<Shape>,
+) {
+  const { shape, response } = options;
   if (shape.status !== response.status) return undefined;
 
   let validatedHeaders: unknown = undefined;
@@ -91,6 +70,9 @@ export async function validateResponse({
   let validatedBody: unknown = undefined;
 
   if (shape.body) {
+    const { decoders = {} } = options as {
+      decoders?: Partial<ResponseDecoders>;
+    };
     const decode = decoders[shape.decodeAs];
     if (!decode) return undefined;
 

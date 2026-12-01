@@ -10,14 +10,15 @@ npm install @qzcurious/http-connect zod
 
 ```ts
 import { z } from "zod";
-import { codecs, createTransport, endpoint, path, type CallInput } from "../src/public";
+import { encoders, decoders, createTransport, endpoint, path, type CallInput } from "../src/public";
 
 // Setup transport.
 const origin = "https://api.example.com";
 const transport = createTransport({
-  codecs,
   baseUrl: origin,
   fetch,
+  encoders,
+  decoders,
 });
 
 // Define endpoint contract
@@ -107,26 +108,25 @@ Set `baseUrl` to an absolute API URL without a query string or fragment. The tra
 function authenticatedTransport(baseUrl: string, token: string) {
   return createTransport({
     baseUrl,
-    codecs,
     fetch(request) {
       request.headers.set("Authorization", `Bearer ${token}`);
       return fetch(request);
     },
+    encoders,
+    decoders,
   });
 }
 ```
 
 Use `transport.createFetcher(contract, { fetch: customFetch })` to override the transport’s fetch implementation for one fetcher. Both direct calls and `fetcher.execute()` use that implementation.
 
-Passing `codecs` opts into the built-in query and body encoders and response decoders. To register only what a contract uses, configure codecs on the transport or in the second argument to `createFetcher`. Fetcher-level codecs override the corresponding transport entries. For example, the list endpoint needs a query encoder and a JSON decoder.
+Passing `encoders` and `decoders` opts into the built-in query and body encoders and response decoders. To register only what a contract uses, configure codecs on the transport or in the second argument to `createFetcher`. Fetcher-level codecs override the corresponding transport entries. For example, the list endpoint needs a query encoder and a JSON decoder.
 
 ```ts
 const api = createTransport({ baseUrl: "https://api.example.com", fetch });
 const fetchNotes = api.createFetcher(listNotesContract, {
-  codecs: {
-    encoders: { query: codecs.encoders.query },
-    decoders: { json: codecs.decoders.json },
-  },
+  encoders: { query: encoders.query },
+  decoders: { json: decoders.json },
 });
 ```
 
@@ -202,7 +202,6 @@ if (result.status === 201) {
 
 Pass fetch options with `fetcher(input, { signal })`. For an endpoint without input fields, use `fetcher()` or `fetcher({ signal })`.
 
-
 ## Handle failures
 
 > http-connect only tend to add validation and typing to fetch. It don't handle any error that produced by fetch.
@@ -229,10 +228,10 @@ const result = await queryClient.fetchQuery({
 
 ## Decode a response from manual Fetch
 
-Pass an unread, unlocked `Response` to `decodeResponse` to apply the same ordered response matching and result typing as the fetcher.
+Pass an unread, unlocked `Response` to `matchResponse` to apply the same ordered response matching and result typing as the fetcher.
 
 ```ts
-const result = await decodeResponse({ endpoint: contract, response, decoders: codecs.decoders });
+const result = await matchResponse({ shapes: contract.response, response, decoders });
 ```
 
 The decoder takes ownership of the supplied body and discards any unread data on success or failure. Pass `response.clone()` if you need to read the original afterward. You can omit `decoders` when all declared responses are bodyless.

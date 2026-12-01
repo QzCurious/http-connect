@@ -1,8 +1,10 @@
 export { endpoint } from "./contract/endpoint";
 export { path } from "./contract/path";
-export { request } from "./contract/request";
-export { response } from "./contract/response";
+export { request, type RequestEncoders } from "./contract/request";
+export { response, type ResponseDecoders } from "./contract/response";
 
+export { decoders } from "./codec/decoders";
+export { encoders } from "./codec/encoders";
 export { toFormData, type FormDataObject } from "./codec/form-data";
 export { toURLSearchParams, type URLSearchParamsObject } from "./codec/search-params";
 
@@ -17,13 +19,11 @@ export {
   type PreparedRequest,
   type PreparedRequestFor,
 } from "./transport/prepare-request";
+export { resolvePath } from "./transport/resolve-path";
+export { createTransport } from "./transport/transport";
 export {
-  decodeResponse,
-  validateResponse,
   UnknownResponseError,
+  matchResponse,
+  validateResponse,
   type RuntimeResult,
 } from "./transport/validate-response";
-export { resolvePath } from "./transport/resolve-path";
-
-export { codecs, type Codecs } from "./codec/codecs";
-export { createTransport } from "./transport/transport";

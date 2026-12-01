@@ -1,49 +1,50 @@
-import type { Codecs, Encoders } from "../codec/codecs";
 import type { EndpointContract } from "../contract/endpoint";
-import type { KeysOfUnion } from "../internal";
+import type { RequestEncodersOption, RequestEncoders } from "../contract/request";
+import type { ResponseDecodersOption, RequiredResponseDecoders } from "../contract/response";
+import type { Invalid, KeysOfUnion } from "../internal";
 import type { CallInput } from "./call-input";
 import { prepareRequest, type PreparedRequest, type PreparedRequestFor } from "./prepare-request";
-import { decodeResponse, type RequiredDecoders, type RuntimeResult } from "./validate-response";
+import { matchResponse, type RuntimeResult } from "./validate-response";
 
 export type Fetch = (request: Request, init?: RequestInit) => Promise<Response>;
 
 export type FetchOptions = Omit<RequestInit, "method" | "headers" | "body" | "duplex">;
 
-export type RequiredEncoders<E extends EndpointContract> = Pick<
-  Encoders,
-  | Extract<E["request"], { encodeAs: keyof Encoders }>["encodeAs"]
-  | (E["request"] extends EndpointContract["request"] & { query?: undefined } ? never : "query")
->;
+type FetchCompatibleShape =
+  | { method: Exclude<EndpointContract["method"], "GET" | "HEAD"> }
+  | { request: Extract<EndpointContract["request"], { body?: never }> };
 
-export type RequiredCodecs<E extends EndpointContract> = {
-  encoders: RequiredEncoders<E>;
-  decoders: RequiredDecoders<E>;
-};
+export type CompatibleEndpoint<E extends EndpointContract> = E &
+  ([E] extends [FetchCompatibleShape]
+    ? {}
+    : { request: Invalid<"Error: Fetch cannot send GET or HEAD requests with a body."> });
 
 type InputArgs<Endpoint extends EndpointContract> =
   KeysOfUnion<CallInput<Endpoint>> extends never ? [] : [input: CallInput<Endpoint>];
 
 export type Fetcher<Endpoint extends EndpointContract> = {
-  (...args: [...InputArgs<Endpoint>, options?: FetchOptions]): Promise<RuntimeResult<Endpoint>>;
+  (
+    ...args: [...InputArgs<Endpoint>, options?: FetchOptions]
+  ): Promise<RuntimeResult<Endpoint["response"]>>;
   prepare(...args: InputArgs<Endpoint>): Promise<PreparedRequestFor<Endpoint>>;
   execute(
     prepared: PreparedRequestFor<Endpoint>,
     options?: FetchOptions,
-  ): Promise<RuntimeResult<Endpoint>>;
+  ): Promise<RuntimeResult<Endpoint["response"]>>;
 };
 
 export function createFetcher<const Endpoint extends EndpointContract>(
-  endpoint: Endpoint,
-  {
-    baseUrl,
-    fetch,
-    codecs: { encoders, decoders },
-  }: {
-    baseUrl: string;
-    fetch: Fetch;
-    codecs: NoInfer<Codecs & RequiredCodecs<Endpoint>>;
-  },
+  endpoint: CompatibleEndpoint<Endpoint>,
+  config: { baseUrl: string; fetch: Fetch } & RequestEncodersOption<Endpoint["request"]> &
+    ResponseDecodersOption<Endpoint["response"]>,
 ): Fetcher<Endpoint> {
+  const { baseUrl, fetch } = config;
+  const { encoders = {}, decoders = {} as RequiredResponseDecoders<Endpoint["response"]> } =
+    config as {
+      encoders?: Partial<RequestEncoders>;
+      decoders?: RequiredResponseDecoders<Endpoint["response"]>;
+    };
+
   const urlPrefix = baseUrl.replace(/\/+$/, "");
   const shape = endpoint.request;
   const hasCallInput =
@@ -56,7 +57,7 @@ export function createFetcher<const Endpoint extends EndpointContract>(
     return prepareRequest(endpoint, input);
   }
 
-  async function fetcher(...rawArgs: unknown[]): Promise<RuntimeResult<Endpoint>> {
+  async function fetcher(...rawArgs: unknown[]): Promise<RuntimeResult<Endpoint["response"]>> {
     const callInput = hasCallInput ? (rawArgs[0] as CallInput<Endpoint> | undefined) : undefined;
     const options = (hasCallInput ? rawArgs[1] : rawArgs[0]) as FetchOptions | undefined;
 
@@ -66,7 +67,7 @@ export function createFetcher<const Endpoint extends EndpointContract>(
   async function execute(
     preparedRequest: PreparedRequest,
     options?: FetchOptions,
-  ): Promise<RuntimeResult<Endpoint>> {
+  ): Promise<RuntimeResult<Endpoint["response"]>> {
     const url = new URL(urlPrefix + preparedRequest.resolvedPath);
     if (preparedRequest.query !== undefined && encoders.query) {
       url.search = encoders.query(preparedRequest.query).toString();
@@ -87,7 +88,7 @@ export function createFetcher<const Endpoint extends EndpointContract>(
 
     const response = await fetch(new Request(url, init));
 
-    return decodeResponse({ endpoint, response, decoders });
+    return matchResponse<Endpoint["response"]>({ shapes: endpoint.response, response, decoders });
   }
 
   return Object.assign(fetcher, { prepare, execute }) as Fetcher<Endpoint>;

@@ -534,7 +534,7 @@ test("schema transformations retain caller input and runtime output types", () =
   expectTypeOf<CallInput<typeof contract>>().toEqualTypeOf<{
     body: number;
   }>();
-  expectTypeOf<RuntimeResult<typeof contract>>().toEqualTypeOf<
+  expectTypeOf<RuntimeResult<typeof contract.response>>().toEqualTypeOf<
     { status: 200; body: number } | { status: 404 }
   >();
 });
@@ -617,9 +617,7 @@ test("infers call input from path and request schema inputs", () => {
     request: request({ encodeAs: "text", body: z.number().transform(String) }),
     response: response({ status: 204 }),
   });
-  expectTypeOf<
-    PathInput<typeof contract.path> & RequestInput<typeof contract.request>
-  >().toExtend<{
+  expectTypeOf<PathInput<typeof contract.path> & RequestInput<typeof contract.request>>().toExtend<{
     params: { id: string };
     body: number;
   }>();

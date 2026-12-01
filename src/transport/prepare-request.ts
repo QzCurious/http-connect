@@ -1,10 +1,14 @@
-import type { RequestEncoderInputMap } from "../codec/codecs";
 import { resolvePath } from "./resolve-path";
 import type { StandardSchemaV1 } from "@standard-schema/spec";
 import type { URLSearchParamsObject } from "../codec/search-params";
 import type { EndpointContract } from "../contract/endpoint";
 import type { PathParamValue, ResolvedPath } from "../contract/path";
-import type { RequestEncoderKey, RequestHeaders, RequestShape } from "../contract/request";
+import type {
+  RequestEncoderInputMap,
+  RequestEncoderKey,
+  RequestHeaders,
+  RequestShape,
+} from "../contract/request";
 import type { Prettify } from "../internal";
 import { CallInputValidationError, type CallInput } from "./call-input";
 

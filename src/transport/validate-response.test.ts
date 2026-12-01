@@ -1,4 +1,4 @@
-import { codecs } from "../codec/codecs";
+import { decoders } from "../codec/decoders";
 import { path } from "../contract/path";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
@@ -21,7 +21,7 @@ describe("validateResponse", () => {
       await validateResponse({
         shape: contract.response,
         response: new Response(JSON.stringify("unset")),
-        decoders: codecs.decoders,
+        decoders,
       }),
     ).toStrictEqual({
       status: 200,
@@ -31,7 +31,7 @@ describe("validateResponse", () => {
       await validateResponse({
         shape: contract.response,
         response: new Response(JSON.stringify("")),
-        decoders: codecs.decoders,
+        decoders,
       }),
     ).toEqual({
       status: 200,
@@ -54,7 +54,7 @@ describe("validateResponse", () => {
     const result = await validateResponse({
       shape: contract.response,
       response: new Response(JSON.stringify({ error: "missing" }), { status: 404 }),
-      decoders: codecs.decoders,
+      decoders,
     });
 
     expect(result).toEqual({ status: 404, body: { error: "missing" } });
@@ -78,7 +78,6 @@ describe("validateResponse", () => {
     const result = await validateResponse({
       shape: contract.response,
       response: new Response(null, { status: 200, headers }),
-      decoders: codecs.decoders,
     });
 
     expect(result).not.toHaveProperty("body");

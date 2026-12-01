@@ -1,12 +1,13 @@
 import { z } from "zod";
-import { codecs, createTransport, endpoint, path, type CallInput } from "../src/public";
+import { encoders, decoders, createTransport, endpoint, path, type CallInput } from "../src/public";
 
 // Setup transport.
 const origin = "https://api.example.com";
 const transport = createTransport({
-  codecs,
   baseUrl: origin,
   fetch,
+  encoders,
+  decoders,
 });
 
 // Define endpoint contract
@@ -110,7 +111,7 @@ type AttachNoteImageResult = Awaited<ReturnType<typeof attachNoteImage>>;
 const imageFile = new File(["mock image bytes"], "whiteboard.png", { type: "image/png" });
 
 // * The runtime generates the multipart boundary. This example uses "example-boundary".
-// 
+//
 // POST /workspaces/acme/notes/note-42/images HTTP/1.1
 // Host: api.example.com
 // Content-Type: multipart/form-data; boundary=example-boundary

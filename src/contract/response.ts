@@ -1,9 +1,10 @@
-import type { ResponseDecoderOutputMap } from "../codec/codecs";
 import type { StandardSchemaV1 } from "@standard-schema/spec";
 import type {
+  ElementOrSelf,
   ExpectedObjectSchema,
   Invalid,
   IsUnion,
+  MaybePromise,
   NoExtraPropertiesConstraint,
   Prettify,
   StandardObjectSchema,
@@ -15,6 +16,18 @@ type StatusClassDigit = 1 | 2 | 3 | 4 | 5;
 export type HttpStatusCode =
   `${StatusClassDigit}${Digit}${Digit}` extends `${infer Code extends number}` ? Code : never;
 
+export type ResponseShape = ResponseShapeInput &
+  ({ decodeAs?: never; body?: never } | { decodeAs: ResponseDecoderKey; body: StandardSchemaV1 });
+
+export type ResponseDecoderOutputMap = {
+  json: unknown;
+  text: string;
+  blob: Blob;
+  arrayBuffer: ArrayBuffer;
+  bytes: Uint8Array;
+  formData: FormData;
+};
+
 export type ResponseDecoderKey = Prettify<keyof ResponseDecoderOutputMap>;
 
 type ResponseShapeInput = {
@@ -24,8 +37,22 @@ type ResponseShapeInput = {
   body?: StandardSchemaV1;
 };
 
-export type ResponseShape = ResponseShapeInput &
-  ({ decodeAs?: never; body?: never } | { decodeAs: ResponseDecoderKey; body: StandardSchemaV1 });
+export type ResponseDecoders = {
+  [K in keyof ResponseDecoderOutputMap]: (
+    response: Response,
+  ) => MaybePromise<ResponseDecoderOutputMap[K]>;
+};
+
+export type RequiredResponseDecoders<Shapes extends ResponseShape | readonly ResponseShape[]> =
+  Pick<
+    ResponseDecoders,
+    Extract<ElementOrSelf<Shapes>, { decodeAs: keyof ResponseDecoders }>["decodeAs"]
+  >;
+
+export type ResponseDecodersOption<Shapes extends ResponseShape | readonly ResponseShape[]> =
+  keyof RequiredResponseDecoders<Shapes> extends never
+    ? {}
+    : { decoders: RequiredResponseDecoders<Shapes> };
 
 export function response<const Shape extends ResponseShapeInput>(
   shape: Shape &

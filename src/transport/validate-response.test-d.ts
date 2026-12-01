@@ -1,6 +1,6 @@
 import { expectTypeOf, test } from "vitest";
 import { z } from "zod";
-import { codecs, decodeResponse, path, endpoint } from "../public";
+import { decoders, matchResponse, validateResponse, path, endpoint } from "../public";
 import type { RuntimeResult } from "./validate-response";
 
 test("defined fields follow schema output and exact status", () => {
@@ -36,15 +36,15 @@ test("defined fields follow schema output and exact status", () => {
       },
     ],
   });
-  type Defined = RuntimeResult<typeof contract>;
+  type Defined = RuntimeResult<typeof contract.response>;
   const response = new Response();
   expectTypeOf(
-    decodeResponse({ endpoint: contract, response, decoders: { json: codecs.decoders.json } }),
+    matchResponse({ shapes: contract.response, response, decoders: { json: decoders.json } }),
   ).toEqualTypeOf<Promise<Defined>>();
   // @ts-expect-error A response with a body requires the decoder map.
-  decodeResponse({ endpoint: contract, response });
+  matchResponse({ shapes: contract.response, response });
   // @ts-expect-error This contract requires a JSON decoder.
-  decodeResponse({ endpoint: contract, response, decoders: {} });
+  matchResponse({ shapes: contract.response, response, decoders: {} });
   expectTypeOf<Extract<Defined, { status: 200 }>>().toEqualTypeOf<{
     status: 200;
     body: { id: string };
@@ -74,7 +74,7 @@ test("defined fields follow schema output and exact status", () => {
     body: unknown;
   }>();
   expectTypeOf<Extract<Defined, { status: 404 }>["body"]>().toEqualTypeOf<string | null>();
-  expectTypeOf<Extract<RuntimeResult<typeof contract>, Error>>().toEqualTypeOf<never>();
+  expectTypeOf<Extract<RuntimeResult<typeof contract.response>, Error>>().toEqualTypeOf<never>();
 });
 
 test("same-status alternatives retain correlated headers and bodies", () => {
@@ -97,7 +97,7 @@ test("same-status alternatives retain correlated headers and bodies", () => {
       },
     ],
   });
-  expectTypeOf<RuntimeResult<typeof contract>>().toEqualTypeOf<
+  expectTypeOf<RuntimeResult<typeof contract.response>>().toEqualTypeOf<
     | {
         status: 200;
         headers: { mode: "first" };
@@ -109,4 +109,25 @@ test("same-status alternatives retain correlated headers and bodies", () => {
         body: string;
       }
   >();
+});
+
+test("omits the decoder option for bodyless responses", () => {
+  const response = new Response(null, { status: 204 });
+  expectTypeOf(matchResponse({ shapes: { status: 204 }, response })).toEqualTypeOf<
+    Promise<{ status: 204 }>
+  >();
+  // @ts-expect-error - this shape has no decoder option.
+  matchResponse({ shapes: { status: 204 }, response, decoders });
+});
+
+test("validates a single shape with its declared decoder", () => {
+  const response = new Response();
+  const shape = { status: 200, decodeAs: "text", body: z.string() } as const;
+  validateResponse({ shape, response, decoders: { text: decoders.text } });
+  // @ts-expect-error - the text decoder is required.
+  validateResponse({ shape, response });
+  // @ts-expect-error - a JSON decoder cannot satisfy a text response.
+  validateResponse({ shape, response, decoders: { json: decoders.json } });
+  // @ts-expect-error - a bodyless shape has no decoder option.
+  validateResponse({ shape: { status: 204 }, response, decoders });
 });
