@@ -1,5 +1,5 @@
 import type { Codecs, Decoders } from "../codec/codecs";
-import type { ElementOrSelf, Prettify, RequiredProperty, StandardObjectSchema } from "../internal";
+import type { ElementOrSelf, Prettify, StandardObjectSchema } from "../internal";
 import type { EndpointContract } from "../contract/endpoint";
 import type { ResponseShape } from "../contract/response";
 import type { StandardSchemaV1 } from "@standard-schema/spec";
@@ -54,7 +54,7 @@ type ResponseResult<
 
 export type RequiredDecoders<E extends EndpointContract> = Pick<
   Decoders,
-  RequiredProperty<ElementOrSelf<E["response"]>, "decodeAs">
+  Extract<ElementOrSelf<E["response"]>, { decodeAs: keyof Decoders }>["decodeAs"]
 >;
 
 type DecoderOptions<E extends EndpointContract> = Pick<Codecs, "decoders"> &

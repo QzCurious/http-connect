@@ -1,6 +1,6 @@
 import type { Codecs, Encoders } from "../codec/codecs";
 import type { EndpointContract } from "../contract/endpoint";
-import type { KeysOfUnion, RequiredProperty } from "../internal";
+import type { KeysOfUnion } from "../internal";
 import type { CallInput } from "./call-input";
 import { prepareRequest, type PreparedRequest, type PreparedRequestFor } from "./prepare-request";
 import { decodeResponse, type RequiredDecoders, type RuntimeResult } from "./validate-response";
@@ -11,7 +11,7 @@ export type FetchOptions = Omit<RequestInit, "method" | "headers" | "body" | "du
 
 export type RequiredEncoders<E extends EndpointContract> = Pick<
   Encoders,
-  | RequiredProperty<E["request"], "encodeAs">
+  | Extract<E["request"], { encodeAs: keyof Encoders }>["encodeAs"]
   | (E["request"] extends EndpointContract["request"] & { query?: undefined } ? never : "query")
 >;
 
