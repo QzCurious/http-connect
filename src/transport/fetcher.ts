@@ -35,17 +35,17 @@ export type Fetcher<Endpoint extends EndpointContract> = {
 
 export function createFetcher<const Endpoint extends EndpointContract>(
   endpoint: CompatibleEndpoint<Endpoint>,
-  config: { baseUrl: string; fetch: Fetch } & RequestEncodersOption<Endpoint["request"]> &
+  config: { prefix: string; fetch: Fetch } & RequestEncodersOption<Endpoint["request"]> &
     ResponseDecodersOption<Endpoint["response"]>,
 ): Fetcher<Endpoint> {
-  const { baseUrl, fetch } = config;
+  const { prefix, fetch } = config;
   const { encoders = {}, decoders = {} as RequiredResponseDecoders<Endpoint["response"]> } =
     config as {
       encoders?: Partial<RequestEncoders>;
       decoders?: RequiredResponseDecoders<Endpoint["response"]>;
     };
 
-  const urlPrefix = baseUrl.replace(/\/+$/, "");
+  const urlPrefix = prefix.replace(/\/+$/, "");
   const shape = endpoint.request;
   const hasCallInput =
     endpoint.path.params !== undefined ||

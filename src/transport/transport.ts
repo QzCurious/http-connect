@@ -5,7 +5,7 @@ import { shallowMergeDefined } from "../internal";
 import { createFetcher, type CompatibleEndpoint, type Fetch } from "./fetcher";
 
 export type TransportConfig = {
-  baseUrl: string;
+  prefix: string;
   fetch?: Fetch;
   encoders?: Partial<RequestEncoders>;
   decoders?: Partial<ResponseDecoders>;
@@ -49,7 +49,7 @@ export function createTransport<const Config extends TransportConfig>(config: Co
       const overrides: Pick<TransportConfig, "fetch" | "encoders" | "decoders"> | undefined =
         fetcherConfig;
       return createFetcher<Endpoint>(endpoint, {
-        baseUrl: config.baseUrl,
+        prefix: config.prefix,
         fetch: overrides?.fetch ?? config.fetch ?? globalThis.fetch,
         encoders: shallowMergeDefined(
           config.encoders,

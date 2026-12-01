@@ -10,7 +10,7 @@ import { createTransport } from "./transport";
 
 function createTestTransport() {
   return createTransport({
-    baseUrl: "https://api.example.com",
+    prefix: "https://api.example.com",
     fetch: vi.fn() as unknown as typeof fetch,
     encoders,
     decoders,
@@ -28,7 +28,7 @@ test("requires the decoders for every declared response alternative", () => {
       { status: 204 },
     ],
   });
-  const config = { baseUrl: "https://example.com", fetch: vi.fn<() => Promise<Response>>() };
+  const config = { prefix: "https://example.com", fetch: vi.fn<() => Promise<Response>>() };
   createFetcher(contract, {
     ...config,
     decoders: { json: decoders.json, text: decoders.text },
@@ -53,7 +53,7 @@ test("infers codec requirements across possible endpoints", () => {
     request: {},
     response: { status: 200, decodeAs: "json", body: z.number() },
   });
-  const config = { baseUrl: "https://example.com", fetch };
+  const config = { prefix: "https://example.com", fetch };
   createFetcher(write, { ...config, encoders });
   // @ts-expect-error - the bodyless response has no decoder option.
   createFetcher(write, { ...config, encoders, decoders });
@@ -222,7 +222,7 @@ test.each(["GET", "HEAD"] as const)("rejects a %s body at fetcher creation", (me
   // @ts-expect-error - GET or HEAD with a body is fetch-incompatible.
   createTestTransport().createFetcher(contract);
   // @ts-expect-error - direct fetcher creation enforces the same method/body constraint.
-  createFetcher(contract, { baseUrl: "https://example.com", fetch, encoders });
+  createFetcher(contract, { prefix: "https://example.com", fetch, encoders });
 });
 
 test("runtime results do not expose preparedRequest publicly", () => {

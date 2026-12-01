@@ -17,7 +17,7 @@ function setup() {
     sent,
     fetchMock,
     transport: createTransport({
-      baseUrl: "https://example.com",
+      prefix: "https://example.com",
       fetch: fetchMock,
       encoders,
       decoders,

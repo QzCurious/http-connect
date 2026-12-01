@@ -116,7 +116,7 @@ test.each(cases)("diagnostics explain %s", async (expression, field, message) =>
     `
 import { path, endpoint, request, response, encoders, decoders, createTransport } from "./public";
 import { z } from "zod";
-const transport = createTransport({ baseUrl: "https://example.com", fetch, encoders, decoders });
+const transport = createTransport({ prefix: "https://example.com", fetch, encoders, decoders });
 const extraKey = Symbol();
 ${expression};
 `,

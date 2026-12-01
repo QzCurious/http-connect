@@ -5,14 +5,14 @@ import { z } from "zod";
 import { path, endpoint } from "../public";
 import { createTransport } from "./transport";
 
-const transport = createTransport({ baseUrl: "https://example.com", fetch, encoders, decoders });
+const transport = createTransport({ prefix: "https://example.com", fetch, encoders, decoders });
 
-// @ts-expect-error A transport requires baseUrl.
+// @ts-expect-error A transport requires a prefix.
 createTransport({ fetch });
 
 test("types the fetch override against the assembled request", () => {
   createTransport({
-    baseUrl: "https://example.com",
+    prefix: "https://example.com",
     fetch: async (request, init) => {
       expectTypeOf(init).toEqualTypeOf<RequestInit | undefined>();
       expectTypeOf(request).toEqualTypeOf<Request>();
@@ -20,7 +20,7 @@ test("types the fetch override against the assembled request", () => {
     },
   });
   createTransport({
-    baseUrl: "https://example.com",
+    prefix: "https://example.com",
     // @ts-expect-error - fetch must return a promise.
     fetch: () => new Response(),
   });
@@ -36,7 +36,7 @@ test("requires only codecs the transport cannot guarantee", () => {
       { status: 400, decodeAs: "json", body: z.string() },
     ],
   });
-  const config = { baseUrl: "https://example.com", fetch };
+  const config = { prefix: "https://example.com", fetch };
   const transport = createTransport({
     ...config,
     encoders: { json: encoders.json },
@@ -71,7 +71,7 @@ test("requires only codecs the transport cannot guarantee", () => {
 
 test("a form-urlencoded body encoder cannot satisfy a query schema", () => {
   const transport = createTransport({
-    baseUrl: "https://example.com",
+    prefix: "https://example.com",
     fetch,
     encoders: { "form-urlencoded": encoders["form-urlencoded"] },
   });
@@ -97,7 +97,7 @@ test("requires decoders guaranteed by only one transport alternative", () => {
   });
   function bind(availableDecoders: Pick<typeof decoders, "json"> | typeof decoders) {
     const transport = createTransport({
-      baseUrl: "https://example.com",
+      prefix: "https://example.com",
       fetch,
       decoders: availableDecoders,
     });
@@ -129,7 +129,7 @@ test("limits fetcher overrides to the endpoint's codec keys", () => {
       text: decoders.text,
     },
   });
-  createTransport({ baseUrl: "https://example.com", fetch }).createFetcher(contract, {
+  createTransport({ prefix: "https://example.com", fetch }).createFetcher(contract, {
     encoders: { query: encoders.query },
     decoders: {
       json: decoders.json,

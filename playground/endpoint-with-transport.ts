@@ -4,7 +4,7 @@ import { encoders, decoders, createTransport, endpoint, path, type CallInput } f
 // Setup transport.
 const origin = "https://api.example.com";
 const transport = createTransport({
-  baseUrl: origin,
+  prefix: origin,
   fetch,
   encoders,
   decoders,
