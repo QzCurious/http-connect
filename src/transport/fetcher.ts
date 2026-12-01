@@ -2,8 +2,9 @@ import type { EndpointContract } from "../contract/endpoint";
 import type { ResolvedCodecs } from "../codec/codecs";
 import type { CallInput } from "./call-input";
 import { prepareRequest, type PreparedRequest, type PreparedRequestFor } from "./prepare-request";
-import type { TransportConfig } from "./transport";
 import { decodeResponse, type RuntimeResult } from "./validate-response";
+
+export type Fetch = (request: Request, init?: RequestInit) => Promise<Response>;
 
 export type FetchOptions = Omit<RequestInit, "method" | "headers" | "body" | "duplex">;
 
@@ -27,7 +28,9 @@ export function createFetcher<const Endpoint extends EndpointContract>(
     baseUrl,
     fetch,
     codecs,
-  }: Required<Pick<TransportConfig, "baseUrl" | "fetch">> & {
+  }: {
+    baseUrl: string;
+    fetch: Fetch;
     codecs: NoInfer<ResolvedCodecs<Endpoint>>;
   },
 ): Fetcher<Endpoint> {

@@ -1,11 +1,11 @@
 import type { Codecs, RequiredCodecs, ResolvedCodecs } from "../codec/codecs";
 import type { EndpointContract } from "../contract/endpoint";
 import { shallowMergeDefined, type Invalid } from "../internal";
-import { createFetcher } from "./fetcher";
+import { createFetcher, type Fetch } from "./fetcher";
 
 export type TransportConfig = {
   baseUrl: string;
-  fetch?: (request: Request, init?: RequestInit) => Promise<Response>;
+  fetch?: Fetch;
   codecs?: Codecs;
 };
 
