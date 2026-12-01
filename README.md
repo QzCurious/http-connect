@@ -10,7 +10,7 @@ npm install @qzcurious/http-connect zod
 
 ```ts
 import { z } from "zod";
-import { encoders, decoders, createTransport, endpoint, path, type CallInput } from "../src/public";
+import { createTransport, decoders, encoders, endpoint, path } from "@qzcurious/http-connect";
 
 // Setup transport.
 const origin = "https://api.example.com";
@@ -105,6 +105,8 @@ Set `prefix` to an absolute API URL without a query string or fragment. The tran
 `createTransport` uses `globalThis.fetch` by default. Supply a `fetch` function to customize dispatch. It receives the assembled Web Platform `Request` and returns a promise for a `Response`.
 
 ```ts
+import { createTransport, decoders, encoders } from "@qzcurious/http-connect";
+
 function authenticatedTransport(prefix: string, token: string) {
   return createTransport({
     prefix,
@@ -123,6 +125,8 @@ Use `transport.createFetcher(contract, { fetch: customFetch })` to override the 
 Passing `encoders` and `decoders` opts into the built-in query and body encoders and response decoders. To register only what a contract uses, configure codecs on the transport or in the second argument to `createFetcher`. Fetcher-level codecs override the corresponding transport entries. For example, the list endpoint needs a query encoder and a JSON decoder.
 
 ```ts
+import { createTransport, decoders, encoders } from "@qzcurious/http-connect";
+
 const api = createTransport({ prefix: "https://api.example.com", fetch });
 const fetchNotes = api.createFetcher(listNotesContract, {
   encoders: { query: encoders.query },
@@ -133,6 +137,9 @@ const fetchNotes = api.createFetcher(listNotesContract, {
 ## Define the contract
 
 ```ts
+import { endpoint, path } from "@qzcurious/http-connect";
+import { z } from "zod";
+
 const contract = endpoint({
   method: "POST",
   path: path("/workspaces/:workspaceId/notes", z.object({ workspaceId: z.string().min(1) })),
@@ -231,6 +238,8 @@ const result = await queryClient.fetchQuery({
 Pass an unread, unlocked `Response` to `matchResponse` to apply the same ordered response matching and result typing as the fetcher.
 
 ```ts
+import { decoders, matchResponse } from "@qzcurious/http-connect";
+
 const result = await matchResponse({ shapes: contract.response, response, decoders });
 ```
 
