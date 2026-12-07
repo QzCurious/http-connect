@@ -9,5 +9,4 @@ export const encoders = {
   "form-data": (value) => toFormData(value),
   "form-urlencoded": (value) => toURLSearchParams(value),
   binary: (value) => (value instanceof Uint8Array ? Uint8Array.from(value).buffer : value),
-  stream: (value) => value,
 } satisfies RequestEncoders;

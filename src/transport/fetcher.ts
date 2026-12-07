@@ -8,7 +8,7 @@ import { matchResponse, type RuntimeResult } from "./validate-response";
 
 export type Fetch = (request: Request, init?: RequestInit) => Promise<Response>;
 
-export type FetchOptions = Omit<RequestInit, "method" | "headers" | "body" | "duplex">;
+export type FetchOptions = Omit<RequestInit, "method" | "headers" | "body">;
 
 type FetchCompatibleShape =
   | { method: Exclude<EndpointContract["method"], "GET" | "HEAD"> }
@@ -79,13 +79,12 @@ export function createFetcher<const Endpoint extends EndpointContract>(
     const encoder = preparedRequest.encodeAs && encoders[preparedRequest.encodeAs];
     const body = await encoder?.(preparedRequest.body as never);
 
-    const init: RequestInit & { duplex?: "half" } = {
+    const init: RequestInit = {
       ...options,
       method: preparedRequest.method,
       headers,
       body,
     };
-    if (body instanceof ReadableStream) init.duplex = "half";
 
     const response = await fetch(new Request(url, init));
 

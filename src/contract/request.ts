@@ -29,7 +29,6 @@ export type RequestEncoderInputMap = {
   "form-data": FormDataObject;
   "form-urlencoded": URLSearchParamsObject;
   binary: Blob | ArrayBuffer | Uint8Array;
-  stream: ReadableStream<Uint8Array>;
 };
 
 export type RequestEncoderKey = Prettify<keyof RequestEncoderInputMap>;
@@ -40,7 +39,6 @@ type RequestEncoderOutputMap = {
   "form-data": FormData;
   "form-urlencoded": URLSearchParams;
   binary: Blob | ArrayBuffer;
-  stream: ReadableStream<Uint8Array>;
 };
 
 export type RequestEncoders = { query: (query: URLSearchParamsObject) => URLSearchParams } & {

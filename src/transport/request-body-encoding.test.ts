@@ -9,16 +9,14 @@ import { createTransport } from "./transport";
 const facts = { method: "POST", path: path("/") } as const;
 function setup() {
   const sent: Request[] = [];
-  const fetchMock = vi.fn<typeof fetch>(async (input) => {
-    sent.push(input as Request);
-    return new Response(null, { status: 204 });
-  });
   return {
     sent,
-    fetchMock,
     transport: createTransport({
       prefix: "https://example.com",
-      fetch: fetchMock,
+      fetch: async (request) => {
+        sent.push(request);
+        return new Response(null, { status: 204 });
+      },
       encoders,
       decoders,
     }),
@@ -293,54 +291,6 @@ describe("contract request encodings", () => {
     );
     await expect(fail({ body: "fail" })).rejects.toBe(failure);
     expect(sent).toHaveLength(1);
-  });
-
-  it("streams validated schema output using half duplex with no implicit Content-Type", async () => {
-    const { transport, sent } = setup();
-    const send = transport.createFetcher(
-      endpoint({
-        ...facts,
-        request: {
-          encodeAs: "stream",
-          body: z.string().transform(
-            (value) =>
-              new ReadableStream<Uint8Array>({
-                start(controller) {
-                  controller.enqueue(new TextEncoder().encode(value));
-                  controller.close();
-                },
-              }),
-          ),
-        },
-        response: { status: 204 },
-      }),
-    );
-    await send({ body: "streamed" });
-    expect(sent[0]!.headers.get("content-type")).toBeNull();
-    expect((sent[0] as Request & { duplex: string }).duplex).toBe("half");
-    expect(await sent[0]!.text()).toBe("streamed");
-  });
-
-  it("rejects a locked stream before dispatch", async () => {
-    const { transport, fetchMock } = setup();
-    const send = transport.createFetcher(
-      endpoint({
-        ...facts,
-        request: {
-          encodeAs: "stream",
-          body: z.custom<ReadableStream<Uint8Array>>(),
-        },
-        response: { status: 204 },
-      }),
-    );
-    const body = new ReadableStream<Uint8Array>();
-    const reader = body.getReader();
-    try {
-      await expect(send({ body })).rejects.toBeInstanceOf(TypeError);
-      expect(fetchMock).not.toHaveBeenCalled();
-    } finally {
-      reader.releaseLock();
-    }
   });
 
   it.each(["json", "form-data"] as const)(

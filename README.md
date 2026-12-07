@@ -70,7 +70,7 @@ type FetcherInput = [
       "accept-language": string;
     };
   },
-  options?: Omit<RequestInit, "method" | "headers" | "body" | "duplex"> | undefined,
+  options?: Omit<RequestInit, "method" | "headers" | "body"> | undefined,
 ];
 ```
 
@@ -161,7 +161,7 @@ A single response can be written inline as `response: { status: 204 }`. If sever
 The same object can be sent as JSON, URL-encoded fields, or multipart form data. Declare `encodeAs` alongside `body` to select the format the endpoint expects. The encoder receives the schema’s validated output.
 
 ```ts
-type EncodeAs = "json" | "text" | "form-data" | "form-urlencoded" | "binary" | "stream";
+type EncodeAs = "json" | "text" | "form-data" | "form-urlencoded" | "binary";
 ```
 
 | `encodeAs`          | Expected `body` schema output                                                                                                           |
@@ -171,7 +171,6 @@ type EncodeAs = "json" | "text" | "form-data" | "form-urlencoded" | "binary" | "
 | `"form-data"`       | `FormDataObject` (a field object supporting nested objects, arrays, and `Blob` values)                                                  |
 | `"form-urlencoded"` | `URLSearchParamsObject` (a field object supporting nested objects and arrays with string, number, boolean, null, or undefined values)   |
 | `"binary"`          | `Blob \| ArrayBuffer \| Uint8Array`                                                                                                     |
-| `"stream"`          | `ReadableStream<Uint8Array>`                                                                                                            |
 
 ### Decode the response body
 
@@ -231,7 +230,7 @@ const result = await queryClient.fetchQuery({
 });
 ```
 
-> Use this key pattern for plain-data requests. Use JSON-safe field values, including finite numbers and arrays without undefined elements. Files, binary bodies, and streams are outside its scope. Prepared headers appear in the key. For authenticated requests, supply credentials through the configured fetch function and include a stable account scope in the key when results depend on the account.
+> Use this key pattern for plain-data requests. Use JSON-safe field values, including finite numbers and arrays without undefined elements. Files and binary bodies are outside its scope. Prepared headers appear in the key. For authenticated requests, supply credentials through the configured fetch function and include a stable account scope in the key when results depend on the account.
 
 ## Decode a response from manual Fetch
 
@@ -252,6 +251,5 @@ To take full control of the flow. You can use lower level apis. See [Endpoint wi
 # TODO
 
 - More hand written docs
-- I haven't yet figure out usecase for `encodedAs: "stream"`. Consider it's an unstable feature (AI slop).
 - Maybe middleware
 - Built-in adapter for ky, axios, etc.
