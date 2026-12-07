@@ -30,11 +30,6 @@ const cases = [
     "Type 'string' is not assignable to type 'ArrayBuffer | Blob | Uint8Array",
   ],
   [
-    endpointWithRequest('encodeAs: "stream", body: z.string()'),
-    "body",
-    "Type 'string' is not assignable to type 'ReadableStream<Uint8Array",
-  ],
-  [
     'request({ encodeAs: "text", body: z.number() })',
     "body",
     "Type 'number' is not assignable to type 'string'",

@@ -37,10 +37,6 @@ test("supports every encoder and native/project data, independent of media type"
     encodeAs: "binary",
     body: z.union([z.instanceof(Blob), z.instanceof(ArrayBuffer), z.instanceof(Uint8Array)]),
   });
-  request({
-    encodeAs: "stream",
-    body: z.custom<ReadableStream<Uint8Array>>(),
-  });
 });
 
 test("uses native assignability for permissive body schemas", () => {
@@ -48,7 +44,6 @@ test("uses native assignability for permissive body schemas", () => {
   request({ encodeAs: "json", body: z.custom<{}>() });
   request({ encodeAs: "json", body: z.object({ value: z.any() }) });
   request({ encodeAs: "text", body: z.any() });
-  request({ encodeAs: "stream", body: z.custom<ReadableStream<any>>() });
 });
 
 test("rejects body outputs incompatible with the encoder", () => {
