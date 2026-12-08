@@ -16,7 +16,7 @@ const transport = createTransport({ prefix: "https://example.com", fetch, encode
 const fetcher = transport.createFetcher(contract);
 `;
 const requestFields = ["query", "headers", "body", "encodeAs"];
-const responseFields = ["status", "headers", "body", "decodeAs"];
+const responseFields = ["status", "headers", "body", "decodeAs", "item"];
 const sections = ["params", "query", "headers", "body"];
 const cases: [string, string, string[]][] = [
   ["endpoint", "endpoint({ /**/ })", ["method", "path", "request", "response"]],

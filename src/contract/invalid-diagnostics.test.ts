@@ -13,6 +13,11 @@ const endpointWithRequest = (fields: string, template = "/") =>
 
 const cases = [
   [
+    'endpoint({ method: "GET", path: path("/"), request: {}, response: [{ status: 404 }, { status: 200, decodeAs: "sse", item: z.object({ data: z.number() }) }] })',
+    "item",
+    "number",
+  ],
+  [
     endpointWithRequest(
       'encodeAs: "form-urlencoded", body: z.union([z.instanceof(URLSearchParams), z.string(), z.array(z.tuple([z.string(), z.string()])), z.object({ tag: z.string() })])',
     ),

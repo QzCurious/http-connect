@@ -48,7 +48,7 @@ const invalidDecoder: ResponseDecoderKey = "INVALID";
     expect(diagnostics).toHaveLength(2);
     for (const [index, values] of [
       ["GET", "HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE"],
-      ["json", "text", "blob", "arrayBuffer", "bytes", "formData"],
+      ["json", "text", "blob", "arrayBuffer", "bytes", "formData", "sse"],
     ].entries()) {
       const expectedType = diagnostics[index].match(/not assignable to type '([^']+)'/);
       expect(expectedType).not.toBeNull();

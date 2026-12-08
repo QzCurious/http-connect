@@ -6,7 +6,7 @@ export default defineConfig({
   build: {
     rolldownOptions: {
       plugins: [dts({ generator: "tsgo" })],
-      external: ["@standard-schema/spec"],
+      external: ["@standard-schema/spec", "eventsource-parser/stream"],
     },
     lib: {
       entry: { public: "src/public.ts" },

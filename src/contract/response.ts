@@ -17,7 +17,17 @@ export type HttpStatusCode =
   `${StatusClassDigit}${Digit}${Digit}` extends `${infer Code extends number}` ? Code : never;
 
 export type ResponseShape = ResponseShapeInput &
-  ({ decodeAs?: never; body?: never } | { decodeAs: ResponseDecoderKey; body: StandardSchemaV1 });
+  (
+    | { decodeAs?: never; body?: never; item?: never }
+    | { decodeAs: Exclude<ResponseDecoderKey, "sse">; body: StandardSchemaV1; item?: never }
+    | { decodeAs: "sse"; item: StandardSchemaV1<Partial<ServerSentEvent>, unknown>; body?: never }
+  );
+
+export interface ServerSentEvent {
+  event: string;
+  data: string;
+  id?: string;
+}
 
 export type ResponseDecoderOutputMap = {
   json: unknown;
@@ -26,6 +36,7 @@ export type ResponseDecoderOutputMap = {
   arrayBuffer: ArrayBuffer;
   bytes: Uint8Array;
   formData: FormData;
+  sse: ReadableStream<ServerSentEvent>;
 };
 
 export type ResponseDecoderKey = Prettify<keyof ResponseDecoderOutputMap>;
@@ -35,6 +46,7 @@ type ResponseShapeInput = {
   headers?: StandardObjectSchema;
   decodeAs?: ResponseDecoderKey;
   body?: StandardSchemaV1;
+  item?: StandardSchemaV1;
 };
 
 export type ResponseDecoders = {
@@ -67,7 +79,9 @@ export type ResponseShapeConstraint<T extends ResponseShapeInput> = [T] extends 
   ? NoExtraPropertiesConstraint<T, keyof ResponseShape> &
       HeadersResponseConstraint<T> &
       ResponseBodyConstraint<T>
-  : ResponseShape;
+  : T extends { decodeAs: "sse"; body: StandardSchemaV1 }
+    ? { body: Invalid<'Error: use an item schema for "sse".'> }
+    : ResponseShape;
 
 type HeadersResponseConstraint<T extends ResponseShape> = T extends {
   headers: StandardObjectSchema;

@@ -107,3 +107,17 @@ test("allows response body transforms after decode", () => {
 
   expectTypeOf<z.output<typeof shape.body>>().toEqualTypeOf<number>();
 });
+
+test("SSE responses require one event item schema", () => {
+  // @ts-expect-error - an SSE response requires its item schema
+  response({ status: 200, decodeAs: "sse" });
+  // @ts-expect-error - a buffered decoder requires a body schema
+  response({ status: 200, decodeAs: "json", item: z.object({ data: z.string() }) });
+  response({
+    status: 200,
+    decodeAs: "sse",
+    item: z.object({ data: z.string() }),
+    // @ts-expect-error - a streaming response cannot also validate a buffered body
+    body: z.string(),
+  });
+});

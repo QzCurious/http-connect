@@ -1,7 +1,7 @@
 export { endpoint } from "./contract/endpoint";
 export { path } from "./contract/path";
 export { request, type RequestEncoders } from "./contract/request";
-export { response, type ResponseDecoders } from "./contract/response";
+export { response, type ResponseDecoders, type ServerSentEvent } from "./contract/response";
 
 export { decoders } from "./codec/decoders";
 export { encoders } from "./codec/encoders";
@@ -23,6 +23,7 @@ export { resolvePath } from "./transport/resolve-path";
 export { createTransport } from "./transport/transport";
 export {
   UnknownResponseError,
+  SseItemValidationError,
   matchResponse,
   validateResponse,
   type RuntimeResult,

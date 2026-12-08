@@ -177,7 +177,7 @@ type EncodeAs = "json" | "text" | "form-data" | "form-urlencoded" | "binary";
 The same response bytes can be read as text, parsed as JSON, or returned as binary data. Declare `decodeAs` alongside `body` to select how the fetcher reads the response. The `body` schema validates the decoded value and supplies the type of `result.body`.
 
 ```ts
-type DecodeAs = "json" | "text" | "blob" | "arrayBuffer" | "bytes" | "formData";
+type DecodeAs = "json" | "text" | "blob" | "arrayBuffer" | "bytes" | "formData" | "sse";
 ```
 
 | `decodeAs`      | Value passed to the `body` schema |
@@ -188,6 +188,34 @@ type DecodeAs = "json" | "text" | "blob" | "arrayBuffer" | "bytes" | "formData";
 | `"arrayBuffer"` | `ArrayBuffer`                     |
 | `"bytes"`       | `Uint8Array`                      |
 | `"formData"`    | `FormData`                        |
+
+### Stream server-sent events
+
+Use `decodeAs: "sse"` with an `item` schema for a `text/event-stream` response. The fetcher returns a `ReadableStream` once the status and headers match. Each complete event passes through the schema as it arrives.
+
+```ts
+const ticketEvent = z.discriminatedUnion("event", [
+  z.object({ event: z.literal("ticket.status"), id: z.string(), data: z.enum(["open", "assigned"]) }),
+  z.object({ event: z.literal("ticket.note"), id: z.string(), data: z.string() }),
+]);
+
+const feed = endpoint({
+  method: "GET",
+  path: path("/tickets/:ticketId/events", z.object({ ticketId: z.string() })),
+  request: {},
+  response: { status: 200, decodeAs: "sse", item: ticketEvent },
+});
+
+const watch = transport.createFetcher(feed);
+const result = await watch({ params: { ticketId: "T-42" } });
+for await (const update of result.body) {
+  console.log(update.id, update.event, update.data);
+}
+```
+
+The decoder supplies `{ event, data, id? }`. The event name defaults to `"message"`. The ID is present only when the event supplies one, including an explicit empty string. Data is text. Use a schema transform when the endpoint sends JSON inside `data` as in the [ticket feed example](./playground/ticket-events.ts).
+
+An item that fails validation errors the stream with `SseItemValidationError` and its schema issues. Use the fetch signal to abort a pending read, or cancel the body when finished. Each fetch opens one connection. A caller that needs reconnection supplies its own replay policy.
 
 ## Derive the fetcher
 
@@ -212,7 +240,7 @@ Pass fetch options with `fetcher(input, { signal })`. For an endpoint without in
 
 > http-connect only tend to add validation and typing to fetch. It don't handle any error that produced by fetch.
 
-There are two types of error http-connect might throws, `CallInputValidationError` and `UnknownResponseError`. Both might be thrown by fetcher.
+The fetcher can throw `CallInputValidationError` or `UnknownResponseError` while opening a response. SSE item validation can fail later while reading the stream.
 
 | Outcome                                                                              | What the caller receives                                                                                                 |
 | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
@@ -242,7 +270,7 @@ import { decoders, matchResponse } from "@qzcurious/http-connect";
 const result = await matchResponse({ shapes: contract.response, response, decoders });
 ```
 
-The decoder takes ownership of the supplied body and discards any unread data on success or failure. Pass `response.clone()` if you need to read the original afterward. You can omit `decoders` when all declared responses are bodyless.
+Matching takes ownership of the supplied body. A matching SSE response transfers the live stream to the caller. Other outcomes discard unread data. Pass `response.clone()` if you need to read the original afterward. You can omit `decoders` when all declared responses are bodyless.
 
 # Advenced usage
 

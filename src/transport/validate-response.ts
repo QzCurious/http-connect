@@ -4,7 +4,7 @@ import type { ElementOrSelf, Prettify, StandardObjectSchema } from "../internal"
 
 type ResponseShapes = ResponseShape | readonly ResponseShape[];
 
-/** Takes ownership of an unread response and discards its body after matching. */
+/** Takes ownership of an unread response and transfers a matched SSE body to the caller. */
 export async function matchResponse<const Shapes extends ResponseShapes>(
   options: { shapes: Shapes; response: Response } & ResponseDecodersOption<Shapes>,
 ): Promise<RuntimeResult<Shapes>> {
@@ -43,13 +43,23 @@ type ResponseResult<Shape> = Shape extends { status: number }
         : {}) &
         (Shape extends { body: StandardSchemaV1 }
           ? { body: StandardSchemaV1.InferOutput<Shape["body"]> }
-          : {})
+          : Shape extends { item: infer Item extends StandardSchemaV1 }
+            ? { body: ReadableStream<StandardSchemaV1.InferOutput<Item>> }
+            : {})
     >
   : never;
 
+/** A complete SSE event failed its endpoint's item schema during consumption. */
+export class SseItemValidationError extends Error {
+  constructor(readonly issues: readonly StandardSchemaV1.Issue[]) {
+    super("Invalid SSE item");
+    this.name = "SseItemValidationError";
+  }
+}
+
 export async function validateResponse<const Shape extends ResponseShape>(
   options: { shape: Shape; response: Response } & ResponseDecodersOption<Shape>,
-) {
+): Promise<ResponseResult<Shape> | undefined> {
   const { shape, response } = options;
   if (shape.status !== response.status) return undefined;
 
@@ -68,11 +78,32 @@ export async function validateResponse<const Shape extends ResponseShape>(
   }
 
   let validatedBody: unknown = undefined;
+  const { decoders = {} } = options as { decoders?: Partial<ResponseDecoders> };
 
-  if (shape.body) {
-    const { decoders = {} } = options as {
-      decoders?: Partial<ResponseDecoders>;
-    };
+  if (shape.decodeAs === "sse") {
+    const mediaType = response.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
+    if (mediaType !== "text/event-stream" || !response.body || !decoders.sse) return undefined;
+    const schema = shape.item;
+    let candidate: Response | undefined;
+    try {
+      candidate = response.clone();
+      const events = await decoders.sse(candidate);
+      validatedBody = events.pipeThrough(
+        new TransformStream({
+          async transform(event, controller) {
+            const result = await schema["~standard"].validate(event);
+            if (result.issues) throw new SseItemValidationError(result.issues);
+            controller.enqueue(result.value);
+          },
+        }),
+      );
+      // Release the unused tee branch before the caller starts reading a live feed.
+      discardResponseBody(response);
+    } catch {
+      if (candidate) discardResponseBody(candidate);
+      return undefined;
+    }
+  } else if (shape.body) {
     const decode = decoders[shape.decodeAs];
     if (!decode) return undefined;
 
@@ -99,8 +130,8 @@ export async function validateResponse<const Shape extends ResponseShape>(
   return {
     status: shape.status,
     ...(validatedHeaders !== undefined ? { headers: validatedHeaders } : {}),
-    ...(shape.body !== undefined ? { body: validatedBody } : {}),
-  };
+    ...(shape.decodeAs !== undefined ? { body: validatedBody } : {}),
+  } as ResponseResult<Shape>;
 }
 
 function createCaseInsensitiveHeaders(headers: Headers): Record<string, string> {
