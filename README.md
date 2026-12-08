@@ -194,16 +194,22 @@ type DecodeAs = "json" | "text" | "blob" | "arrayBuffer" | "bytes" | "formData" 
 Use `decodeAs: "sse"` with an `item` schema for a `text/event-stream` response. The fetcher returns a `ReadableStream` once the status and headers match. Each complete event passes through the schema as it arrives.
 
 ```ts
-const ticketEvent = z.discriminatedUnion("event", [
-  z.object({ event: z.literal("ticket.status"), id: z.string(), data: z.enum(["open", "assigned"]) }),
-  z.object({ event: z.literal("ticket.note"), id: z.string(), data: z.string() }),
-]);
-
 const feed = endpoint({
   method: "GET",
   path: path("/tickets/:ticketId/events", z.object({ ticketId: z.string() })),
   request: {},
-  response: { status: 200, decodeAs: "sse", item: ticketEvent },
+  response: {
+    status: 200,
+    decodeAs: "sse",
+    item: z.discriminatedUnion("event", [
+      z.object({
+        event: z.literal("ticket.status"),
+        id: z.string(),
+        data: z.enum(["open", "assigned"]),
+      }),
+      z.object({ event: z.literal("ticket.note"), id: z.string(), data: z.string() }),
+    ]),
+  },
 });
 
 const watch = transport.createFetcher(feed);

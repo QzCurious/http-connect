@@ -1,30 +1,33 @@
 import { z } from "zod";
 import { createTransport, decoders, endpoint, path } from "../src/public";
 
-const jsonText = z.string().transform((text, ctx): unknown => {
-  try {
-    return JSON.parse(text);
-  } catch {
-    ctx.addIssue({ code: "custom", message: "Expected JSON in SSE data" });
-    return z.NEVER;
-  }
-});
-
-const ticketEvent = z.discriminatedUnion("event", [
-  z.object({
-    event: z.literal("ticket.status"),
-    id: z.string().min(1),
-    data: jsonText.pipe(z.object({ status: z.enum(["open", "assigned", "resolved"]) })),
-  }),
-  z.object({ event: z.literal("ticket.note"), id: z.string().min(1), data: z.string() }),
-]);
-
 export const watchTicket = endpoint({
   method: "GET",
   path: path("/tickets/:ticketId/events", z.object({ ticketId: z.string() })),
   request: { headers: z.object({ accept: z.literal("text/event-stream") }) },
   response: [
-    { status: 200, decodeAs: "sse", item: ticketEvent },
+    {
+      status: 200,
+      decodeAs: "sse",
+      item: z.discriminatedUnion("event", [
+        z.object({
+          event: z.literal("ticket.status"),
+          id: z.string().min(1),
+          data: z
+            .string()
+            .transform((text, ctx): unknown => {
+              try {
+                return JSON.parse(text);
+              } catch {
+                ctx.addIssue({ code: "custom", message: "Expected JSON in SSE data" });
+                return z.NEVER;
+              }
+            })
+            .pipe(z.object({ status: z.enum(["open", "assigned", "resolved"]) })),
+        }),
+        z.object({ event: z.literal("ticket.note"), id: z.string().min(1), data: z.string() }),
+      ]),
+    },
     { status: 404, decodeAs: "json", body: z.object({ message: z.string() }) },
   ],
 });
