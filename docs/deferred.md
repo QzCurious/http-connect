@@ -23,11 +23,7 @@ Bound stages could supply deterministic defaults if callers need derived request
 
 If introduced, these concerns should remain outside the Endpoint Contract.
 
-## Resolved Input
-
-A separate resolved-input stage could be useful if direct `Call Input -> Prepared Request` conversion stops being clear enough, especially if bound stages are introduced.
-
-It should stay schema-shaped and transport-neutral, and raw context should not survive into the Prepared Request.
+If a bound stage supplies defaults or derives values from context, it could produce a schema-shaped, transport-neutral Call Input for request preparation. Raw context would stay in the bound stage.
 
 ## Contract Vocabulary
 
